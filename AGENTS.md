@@ -30,7 +30,11 @@ or scripts.
   overlap, and runtime assumptions before promotion. Use
   `scripts/promote-child-skills.py`, then update the source registry.
 - Do not promote Codex `.system` skills, protected Codex-only overlays, copied
-  official Superpowers, or skills already represented here.
+  official Superpowers, or skills already represented here. Promote a
+  non-protected previously local-only child skill only when the task explicitly
+  requests it and its provenance, license, portability, and bundled
+  dependencies pass review; keep the source copy until the catalog copy passes
+  validation.
 - Review Codex plugin skills selectively. Import only self-contained workflows
   with clear cross-client value that do not duplicate maintained skills.
 
@@ -40,20 +44,33 @@ Each maintained skill folder should include `SKILL.md` and `CHANGELOG.md`.
 Optional support includes `references/`, `scripts/`, `examples/`, and a license
 when required by the source.
 
-Each `SKILL.md` must:
+Each `SKILL.md` must follow the [Agent Skills specification](https://agentskills.io/specification).
+See the [Codex skill guide](https://developers.openai.com/codex/skills),
+[Copilot skill guide](https://docs.github.com/en/copilot/concepts/customizations/agent-skills),
+and [Claude Code skill guide](https://code.claude.com/docs/en/skills) for client paths and extensions.
 
-- use valid YAML frontmatter with `name`, `version`, `last_updated`, `tags`,
-  and `description`; keep `name` equal to the folder name;
+Use `name` and `description` at the top level. Add optional `license`,
+`compatibility`, `metadata`, or `allowed-tools` only when useful. This catalog
+requires string-valued `version`, `last_updated`, and `tags` under `metadata`.
+Keep `name` equal to the folder name; use a lowercase hyphenated name (maximum
+64 characters), a description of at most 1024 characters, and compatibility
+text of at most 500 characters. Each skill must:
+
+- use valid YAML frontmatter with `name`, `description`, and catalog `metadata`;
 - explain when the workflow should activate;
 - include cross-client portability guidance and an MCP or no-MCP fallback;
 - include `## Anti-Patterns` followed immediately by
   `## Verification Protocol`;
 - end with `## Related Skills`.
 
-The generated index and provenance report include tracked and non-ignored
-catalog folders. Keep ignored machine-local overlays out of both generated
-documents. The current Tavily set has six focused skills; route companion
-workflows through local catalog links instead of installing duplicate copies.
+Keep the main `SKILL.md` under 500 lines where practical; put detailed
+technical material in focused reference files loaded only when needed. Keep
+references one level deep from the skill root. The generated index and
+provenance report use skill folders in the Git index, excluding unstaged
+untracked and ignored personal overlays. Stage new skill folders before
+generating either document. The current Tavily set has six focused skills;
+route companion workflows through local catalog links instead of installing
+duplicate copies.
 
 When an upstream source changes, compare the exact mapped skill paths and
 supporting files. Refresh only relevant content, preserve local security and
@@ -87,17 +104,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-skills.ps1
 ```
 
 The sync script is the destination allowlist. Preserve unknown personal skills,
-Codex system-managed folders, and protected overlays. Never sync into a project
-directory. Verify the resulting mirror inventory and hashes after sync.
+Codex system-managed folders, and protected overlays. It syncs only top-level
+skill folders in the Git index; stage new catalog skills first. Untracked and
+ignored personal overlays are excluded. Never sync into a project directory.
+Verify the resulting mirror inventory and hashes after sync.
 
-The sync script prunes exact retired names, including the replaced Tavily
-operation skills. Keep those names in its retirement list only when the parent
-catalog no longer provides their active entrypoints.
-
-During parent source maintenance, run
-`scripts/update-codex-local-blender-skills.ps1`. That script owns a protected
-Codex-only overlay; its skills must not be promoted into this catalog or synced
-to shared-agent or Claude roots.
+The sync script prunes exact retired names, including replaced Tavily
+operation skills. Keep a name in its retirement list only while the catalog
+has no active entrypoint for it. Blender skills are maintained here and sync
+with their bundled references and license. Preserve custom skills' attribution.
 
 ## Documentation and Git
 

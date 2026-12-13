@@ -1,5 +1,11 @@
 # Changelog
 
+## [2026-12-13] - Catalog Normalization
+
+### Changed
+
+- Normalized catalog metadata and managed cross-client guidance.
+
 ## [2026-11-16] - Make Windows Paths Portable
 
 ### Changed

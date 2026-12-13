@@ -79,11 +79,35 @@ function Assert-ApprovedDownstreamRoot {
         $normalizedAllowed = (Get-NormalizedPath $allowedRoot).TrimEnd("\")
         if ($normalizedTarget -eq $normalizedAllowed -or
             $normalizedTarget.StartsWith("$normalizedAllowed\", [System.StringComparison]::OrdinalIgnoreCase)) {
+            Assert-NoReparsePointAncestors -Path $normalizedTarget
             return
         }
     }
 
     throw "Refusing to sync to '$TargetRoot' because it is not inside any of the approved downstream targets: $([string]::Join(', ', $script:allowedDownstreamRoots))."
+}
+
+function Assert-NoReparsePointAncestors {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path
+    )
+
+    $currentPath = Get-NormalizedPath $Path
+    while (-not [string]::IsNullOrWhiteSpace($currentPath)) {
+        if (Test-Path -LiteralPath $currentPath) {
+            $item = Get-Item -LiteralPath $currentPath -Force
+            if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw "Refusing a path with a reparse-point ancestor: $($item.FullName)"
+            }
+        }
+
+        $parentPath = Split-Path -Parent $currentPath
+        if ([string]::IsNullOrWhiteSpace($parentPath) -or $parentPath -eq $currentPath) {
+            break
+        }
+        $currentPath = $parentPath
+    }
 }
 
 function Assert-WithinRoot {
@@ -103,6 +127,28 @@ function Assert-WithinRoot {
     }
 }
 
+function Assert-NoReparsePointTree {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path
+    )
+
+    $normalizedPath = Get-NormalizedPath $Path
+    if (-not (Test-Path -LiteralPath $normalizedPath)) {
+        return
+    }
+
+    $items = @(
+        Get-Item -LiteralPath $normalizedPath -Force
+        Get-ChildItem -LiteralPath $normalizedPath -Force -Recurse -ErrorAction Stop
+    )
+    foreach ($item in $items) {
+        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+            throw "Refusing to replace content containing a reparse point: $($item.FullName)"
+        }
+    }
+}
+
 function Get-SkillSet {
     param(
         [Parameter(Mandatory = $true)]
@@ -111,9 +157,34 @@ function Get-SkillSet {
         [string[]]$CopiedOfficialNames
     )
 
-    $skillDirs = Get-ChildItem -LiteralPath $RootPath -Directory | Where-Object {
-        Test-Path (Join-Path $_.FullName "SKILL.md")
+    # Match the catalog builder: only top-level skill folders represented by
+    # SKILL.md paths in the Git index are publishable. Filesystem discovery
+    # would also sync ignored overlays and unrelated untracked personal skills.
+    $trackedSkillPaths = @(& git -C $RootPath ls-files --cached -- '*/SKILL.md')
+    if ($LASTEXITCODE -ne 0) {
+        throw "Unable to list Git-indexed skills under '$RootPath'."
     }
+
+    $skillDirs = @(
+        foreach ($relativePath in $trackedSkillPaths) {
+            if ($relativePath -notmatch '^([^/]+)/SKILL\.md$') {
+                continue
+            }
+
+            $skillName = $Matches[1]
+            if ($skillName.StartsWith('.')) {
+                continue
+            }
+
+            $skillPath = Join-Path $RootPath $skillName
+            $skillFile = Join-Path $skillPath 'SKILL.md'
+            if (-not (Test-Path -LiteralPath $skillFile -PathType Leaf)) {
+                continue
+            }
+
+            Get-Item -LiteralPath $skillPath
+        }
+    )
 
     return [pscustomobject]@{
         Maintained = @($skillDirs | Where-Object { $CopiedOfficialNames -notcontains $_.Name } | Sort-Object Name)
@@ -140,10 +211,12 @@ function Sync-SkillFolders {
     $synced = New-Object System.Collections.Generic.List[string]
 
     foreach ($skillDir in $SkillDirs) {
+        Assert-NoReparsePointTree -Path $skillDir.FullName
         $targetSkillPath = Join-Path $TargetRoot $skillDir.Name
         Assert-WithinRoot -CandidatePath $targetSkillPath -RootPath $TargetRoot
 
         if (Test-Path -LiteralPath $targetSkillPath) {
+            Assert-NoReparsePointTree -Path $targetSkillPath
             if ($PSCmdlet.ShouldProcess($targetSkillPath, "Replace existing $Label skill copy")) {
                 Remove-Item -LiteralPath $targetSkillPath -Recurse -Force
             }
@@ -179,6 +252,7 @@ function Remove-RetiredRouteCopies {
         $targetSkillPath = Join-Path $TargetRoot $skillName
         Assert-WithinRoot -CandidatePath $targetSkillPath -RootPath $TargetRoot
         if (Test-Path -LiteralPath $targetSkillPath) {
+            Assert-NoReparsePointTree -Path $targetSkillPath
             if ($PSCmdlet.ShouldProcess($targetSkillPath, "Remove stale $Label skill copy")) {
                 Remove-Item -LiteralPath $targetSkillPath -Recurse -Force
             }
@@ -218,20 +292,11 @@ if (-not (Test-Path -LiteralPath $registryPath)) {
 $registry = Get-Content -LiteralPath $registryPath -Raw | ConvertFrom-Json
 $copiedOfficialNames = @($registry.copied_official_superpowers)
 $codexSystemManagedNames = @($registry.codex_system_managed_skills)
-$codexLocalOnlyNames = @($registry.codex_local_only_skill_names)
 if ($copiedOfficialNames.Count -eq 0) {
     throw "Skill registry '$registryPath' does not define copied_official_superpowers."
 }
 
 $skillSet = Get-SkillSet -RootPath $workspaceRoot -CopiedOfficialNames $copiedOfficialNames
-$codexLocalOnlyConflicts = @(
-    $skillSet.Maintained |
-        Where-Object { $codexLocalOnlyNames -contains $_.Name } |
-        Select-Object -ExpandProperty Name
-)
-if ($codexLocalOnlyConflicts.Count -gt 0) {
-    throw "Codex-local-only skills must not exist in the parent catalog: $($codexLocalOnlyConflicts -join ', ')"
-}
 $codexMaintained = @(
     $skillSet.Maintained |
         Where-Object { $codexSystemManagedNames -notcontains $_.Name } |

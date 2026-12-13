@@ -31,7 +31,7 @@ class LicensePreservationTests(unittest.TestCase):
             (destination / "LICENSE-APACHE-2.0.txt").write_text("Third-party license.\n", encoding="utf-8")
             (destination / "NOTICE.txt").write_text("Third-party notice.\n", encoding="utf-8")
 
-            self.assertEqual(PROMOTER.replace_skill(source, destination, preserve_skill=False), "refreshed")
+            self.assertEqual(PROMOTER.replace_skill(source, destination, preserve_skill=False, force=True), "refreshed")
 
             self.assertEqual((destination / "LICENSE-APACHE-2.0.txt").read_text(encoding="utf-8"), "Third-party license.\n")
             self.assertEqual((destination / "NOTICE.txt").read_text(encoding="utf-8"), "Third-party notice.\n")
@@ -50,10 +50,41 @@ class LicensePreservationTests(unittest.TestCase):
             (destination / "SKILL.md").write_text("Old skill.\n", encoding="utf-8")
             (destination / "LICENSE-APACHE-2.0.txt").write_text("Stale license.\n", encoding="utf-8")
 
-            PROMOTER.replace_skill(source, destination, preserve_skill=False)
+            PROMOTER.replace_skill(source, destination, preserve_skill=False, force=True)
 
             self.assertEqual((destination / "LICENSE.txt").read_text(encoding="utf-8"), "Current upstream license.\n")
             self.assertFalse((destination / "LICENSE-APACHE-2.0.txt").exists())
+
+    def test_existing_destination_is_preserved_without_force(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            destination = root / "destination"
+            source.mkdir()
+            destination.mkdir()
+            (source / "SKILL.md").write_text("---\nname: example\n---\nNew skill.\n", encoding="utf-8")
+            (destination / "SKILL.md").write_text("User-owned content.\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "pass --force"):
+                PROMOTER.replace_skill(source, destination, preserve_skill=False)
+
+            self.assertEqual((destination / "SKILL.md").read_text(encoding="utf-8"), "User-owned content.\n")
+
+
+class DiscoveryTests(unittest.TestCase):
+    def test_hidden_host_managed_skills_are_not_discovered(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            user_skill = root / "my-skill"
+            system_skill = root / ".system" / "skill-creator"
+            user_skill.mkdir()
+            system_skill.mkdir(parents=True)
+            (user_skill / "SKILL.md").write_text("---\nname: my-skill\n---\n", encoding="utf-8")
+            (system_skill / "SKILL.md").write_text("---\nname: skill-creator\n---\n", encoding="utf-8")
+
+            found = PROMOTER.discover_skills(root)
+
+        self.assertEqual([(name, path.name) for path, name in found], [("my-skill", "my-skill")])
 
 
 if __name__ == "__main__":

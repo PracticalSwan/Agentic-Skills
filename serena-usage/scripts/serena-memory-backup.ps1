@@ -16,10 +16,10 @@
     Defaults to .serena-backups/ inside the project directory.
 
 .EXAMPLE
-    .\serena-memory-backup.ps1 -ProjectDir "C:\Projects\MyApp"
+    .\serena-memory-backup.ps1 -ProjectDir ".\sample-project"
 
 .EXAMPLE
-    .\serena-memory-backup.ps1 -ProjectDir "." -BackupDir "D:\Backups\serena"
+    .\serena-memory-backup.ps1 -ProjectDir ".\sample-project" -BackupDir ".\serena-backups"
 #>
 
 [CmdletBinding()]

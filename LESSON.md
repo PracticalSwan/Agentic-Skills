@@ -35,15 +35,16 @@ Read this file at the start of each session in this repository.
 ## Catalog and provenance
 
 - Keep this repository as the authoring source for maintained skills.
-- Promote only eligible skills from the user's global `.codex`, `.agents`, and
-  `.claude` roots. Protected system skills, Codex-only overlays, and
-  project-specific paths remain outside the shared catalog.
+- Promote child-only skills from global `.codex`, `.agents`, and `.claude`
+  roots only when the task asks for promotion and the exact source passes
+  provenance, license, portability, overlap, and runtime review. Keep system
+  skills and project-specific paths outside the shared catalog.
 - Record external provenance against the exact repository, revision, and path.
   Keep personal machine paths and local-only inventory out of public files.
 - Keep copied official Superpowers classified explicitly; folder shape or the
   presence of a changelog is not a reliable classifier.
-- Generate the catalog index from Git-visible skills so ignored local overlays
-  do not leak into public documentation.
+- Generate the catalog index from skill folders in the Git index. Stage new
+  folders explicitly first; unstaged and ignored personal overlays stay out.
 
 ## Validation and delivery
 

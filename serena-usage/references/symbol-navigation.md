@@ -124,15 +124,15 @@ Step 1: Overview of the module
   → All exported symbols across service files
 
 Step 2: Pick key exports and trace usage
-  find_referencing_symbols(name_path_pattern="RecipeService")
-  → Who imports and uses RecipeService
+  find_referencing_symbols(name_path_pattern="CatalogService")
+  → Who imports and uses CatalogService
 
 Step 3: Check internal dependencies
   search_for_pattern(
     substring_pattern="import.*from",
-    relative_path="src/services/RecipeService.ts"
+    relative_path="src/services/CatalogService.ts"
   )
-  → What RecipeService itself depends on
+  → What CatalogService itself depends on
 ```
 
 ### Targeted Reading of a Large File
@@ -188,7 +188,7 @@ When you don't know exact symbol names, use pattern search as a discovery step:
 ```
 Tool: search_for_pattern
 Parameters:
-  substring_pattern: "async.*fetch.*recipe"
+  substring_pattern: "async.*fetch.*items"
   restrict_search_to_code_files: true
   relative_path: "src/"  # scope to src directory
   context_lines_before: 2

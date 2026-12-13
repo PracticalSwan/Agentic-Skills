@@ -13,6 +13,7 @@ import importlib.util
 import json
 import re
 import shutil
+from datetime import date
 from pathlib import Path
 
 
@@ -30,74 +31,21 @@ if MODERNIZE_SPEC is None or MODERNIZE_SPEC.loader is None:  # pragma: no cover
     raise RuntimeError(f"Unable to load {MODERNIZE_PATH}")
 MODERNIZE = importlib.util.module_from_spec(MODERNIZE_SPEC)
 MODERNIZE_SPEC.loader.exec_module(MODERNIZE)
-MODERNIZE.DATE_STAMP = MANIFEST.SNAPSHOT_DATE
-MODERNIZE.CATALOG_VERSION = "2.0"
+IMPORT_DATE = date.today().isoformat()
+MODERNIZE.DATE_STAMP = IMPORT_DATE
 
 
-FRONTMATTER_RE = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n?", re.DOTALL)
 H1_RE = re.compile(r"(?m)^# (.+?)\s*$")
 
 
-def _unquote(value: str) -> str:
-    value = value.strip()
-    if value.startswith(('"', "'")) and value[-1:] == value[0]:
-        try:
-            return json.loads(value) if value.startswith('"') else value[1:-1]
-        except json.JSONDecodeError:
-            return value[1:-1]
-    return value
-
-
 def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
-    match = FRONTMATTER_RE.match(text)
-    if not match:
-        raise ValueError("Source SKILL.md is missing YAML frontmatter.")
-
-    lines = match.group(1).splitlines()
-    metadata: dict[str, str] = {}
-    active_key: str | None = None
-    block_values: list[str] = []
-
-    def flush_block() -> None:
-        nonlocal block_values, active_key
-        if active_key == "description" and block_values:
-            metadata[active_key] = " ".join(value.strip() for value in block_values).strip()
-        block_values = []
-
-    for line in lines:
-        if line.startswith((" ", "\t")) and active_key == "description":
-            block_values.append(line)
-            continue
-        if ":" not in line:
-            continue
-        flush_block()
-        key, raw_value = line.split(":", 1)
-        active_key = key.strip()
-        value = raw_value.strip()
-        if active_key == "description" and value in {">", ">-", "|", "|-"}:
-            continue
-        metadata[active_key] = _unquote(value)
-    flush_block()
-
-    if not metadata.get("description"):
-        metadata["description"] = "Use the imported workflow within its documented scope."
-    return metadata, text[match.end() :]
+    return MODERNIZE.parse_frontmatter(text)
 
 
 def render_frontmatter(name: str, metadata: dict[str, str], tags: str) -> str:
-    lines = [
-        "---",
-        f"name: {name}",
-        'version: "2.0"',
-        f"last_updated: {MANIFEST.SNAPSHOT_DATE}",
-        f"tags: {tags}",
-        f"description: {json.dumps(metadata['description'].strip(), ensure_ascii=False)}",
-    ]
-    for key in ("license", "compatibility"):
-        value = metadata.get(key, "").strip()
-        if value and value not in {">", ">-", "|", "|-"}:
-            lines.append(f"{key}: {json.dumps(value, ensure_ascii=False)}")
-    return "\n".join(lines) + "\n---\n\n"
+    normalized = dict(metadata)
+    normalized["tags"] = tags
+    return MODERNIZE.render_frontmatter(name, normalized, date_stamp=IMPORT_DATE)
 
 
 def related_section(repo_root: Path, name: str, spec: dict[str, object]) -> str:
@@ -179,7 +127,7 @@ def normalize_skill(repo_root: Path, destination: Path, name: str, spec: dict[st
 
 All notable changes to the `{name}` skill are documented here.
 
-## [{MANIFEST.SNAPSHOT_DATE}] - Vendor Skill Import
+## [{IMPORT_DATE}] - Vendor Skill Import
 
 ### Added
 

@@ -46,21 +46,47 @@ def read_name(skill_path: Path) -> str:
     raise ValueError(f"{skill_path} is missing a frontmatter name.")
 
 
+def _is_reparse_point(path: Path) -> bool:
+    if path.is_symlink() or bool(getattr(path, "is_junction", lambda: False)()):
+        return True
+    try:
+        return bool(getattr(path.lstat(), "st_file_attributes", 0) & 0x400)
+    except FileNotFoundError:
+        return False
+
+
+def assert_no_reparse_tree(path: Path) -> None:
+    stack = [path]
+    while stack:
+        current = stack.pop()
+        if _is_reparse_point(current):
+            raise ValueError(f"Refusing to replace content containing a linked path: {current}")
+        if current.is_dir():
+            stack.extend(current.iterdir())
+
+
 def assert_destination(repo_root: Path, name: str) -> Path:
     if not VALID_NAME_RE.fullmatch(name):
         raise ValueError(f"Invalid destination skill name: {name}")
-    destination = (repo_root / name).resolve()
-    destination.relative_to(repo_root)
+    root = repo_root.resolve()
+    candidate = root / name
+    if _is_reparse_point(candidate):
+        raise ValueError(f"Refusing a linked destination skill path: {candidate}")
+    destination = candidate.resolve(strict=False)
+    destination.relative_to(root)
     return destination
 
 
-def replace_skill(source: Path, destination: Path, preserve_skill: bool) -> str:
+def replace_skill(source: Path, destination: Path, preserve_skill: bool, force: bool = False) -> str:
     source = source.resolve()
     if not (source / "SKILL.md").is_file():
         raise ValueError(f"Source skill is missing SKILL.md: {source}")
 
     preserved: dict[str, bytes] = {}
     if destination.exists():
+        if not force:
+            raise ValueError(f"Destination already exists; pass --force to refresh it: {destination}")
+        assert_no_reparse_tree(destination)
         for filename in ["CHANGELOG.md", *( ["SKILL.md"] if preserve_skill else [])]:
             candidate = destination / filename
             if candidate.is_file():
@@ -95,7 +121,7 @@ def replace_skill(source: Path, destination: Path, preserve_skill: bool) -> str:
     return action
 
 
-def replace_support_path(source: Path, destination_skill: Path, relative_path: str) -> str:
+def replace_support_path(source: Path, destination_skill: Path, relative_path: str, force: bool = False) -> str:
     source = source.resolve()
     relative = Path(relative_path)
     if relative.is_absolute() or ".." in relative.parts:
@@ -106,6 +132,9 @@ def replace_support_path(source: Path, destination_skill: Path, relative_path: s
         raise ValueError(f"Support source does not exist: {source}")
 
     if destination.exists():
+        if not force:
+            raise ValueError(f"Support destination already exists; pass --force to refresh it: {destination}")
+        assert_no_reparse_tree(destination)
         if destination.is_dir():
             shutil.rmtree(destination)
         else:
@@ -153,6 +182,9 @@ def discover_skills(root: Path) -> list[tuple[Path, str]]:
     discovered: list[tuple[Path, str]] = []
     seen: dict[str, Path] = {}
     for skill_path in sorted(root.rglob("SKILL.md")):
+        relative_parts = skill_path.relative_to(root).parts[:-1]
+        if any(part.startswith(".") or part.casefold() in {"vendor", "node_modules"} for part in relative_parts):
+            continue
         source = skill_path.parent
         declared_name = read_name(skill_path)
         name = declared_name if VALID_NAME_RE.fullmatch(declared_name) else source.name
@@ -234,6 +266,11 @@ def main() -> int:
         help="Preserve the destination SKILL.md while replacing its support files.",
     )
     parser.add_argument(
+        "--force",
+        action="store_true",
+        help="Allow replacing an existing destination named by --map or --support-map.",
+    )
+    parser.add_argument(
         "--core-refresh",
         nargs=3,
         action="append",
@@ -260,19 +297,19 @@ def main() -> int:
 
     repo_root = Path(args.repo_root).resolve()
     registry = json.loads((repo_root / "scripts" / "skill-registry.json").read_text(encoding="utf-8"))
-    codex_local_only_names = set(registry.get("codex_local_only_skill_names", []))
+    system_managed_names = set(registry.get("codex_system_managed_skills", []))
     preserve_skill = set(args.preserve_skill)
     requested: list[tuple[Path, str]] = [
         (Path(source).resolve(), destination) for source, destination in args.map
     ]
-    blocked_explicit = sorted(destination for _, destination in requested if destination in codex_local_only_names)
+    blocked_explicit = sorted(destination for _, destination in requested if destination in system_managed_names)
     if blocked_explicit:
-        raise ValueError("Refusing to promote Codex-local-only skills: " + ", ".join(blocked_explicit))
+        raise ValueError("Refusing to replace host-managed skills: " + ", ".join(blocked_explicit))
     for discover_root in args.discover:
         requested.extend(
             (source, name)
             for source, name in discover_skills(Path(discover_root).resolve())
-            if name not in codex_local_only_names
+            if name not in system_managed_names
         )
 
     unique: dict[str, Path] = {}
@@ -286,7 +323,7 @@ def main() -> int:
     summary: list[dict[str, str]] = []
     for destination_name, source in sorted(unique.items()):
         destination = assert_destination(repo_root, destination_name)
-        action = replace_skill(source, destination, destination_name in preserve_skill)
+        action = replace_skill(source, destination, destination_name in preserve_skill, force=args.force)
         summary.append(
             {
                 "name": destination_name,
@@ -310,7 +347,7 @@ def main() -> int:
         destination = assert_destination(repo_root, destination_name)
         if not (destination / "SKILL.md").is_file():
             raise ValueError(f"Support destination is not an existing skill: {destination}")
-        action = replace_support_path(Path(source_path), destination, relative_path)
+        action = replace_support_path(Path(source_path), destination, relative_path, force=args.force)
         summary.append(
             {
                 "name": destination_name,

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a public index from tracked and non-ignored skill folders."""
+"""Generate a public index from Git-indexed top-level skill folders."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ OUTPUT = ROOT / "docs" / "SKILL_CATALOG.md"
 
 def git_visible_skill_paths() -> dict[str, Path]:
     result = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+        ["git", "ls-files", "--cached", "-z"],
         cwd=ROOT,
         check=True,
         capture_output=True,
@@ -73,7 +73,7 @@ def render_catalog() -> str:
     lines = [
         "# Skill Catalog",
         "",
-        "Alphabetical index of skill folders visible to Git. Read the linked `SKILL.md`",
+        "Alphabetical index of skill folders in the Git index. Read the linked `SKILL.md`",
         "before using a workflow; it defines the activation boundary, required tools,",
         "fallbacks, and verification steps.",
         "",

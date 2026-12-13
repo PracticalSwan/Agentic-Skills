@@ -10,20 +10,20 @@ from __future__ import annotations
 from typing import TypedDict
 
 
-SNAPSHOT_DATE = "2026-11-16"
+SNAPSHOT_DATE = "2026-12-13"
 
 SOURCE_COMMITS = {
     "vercel_agent_skills": (
         "https://github.com/vercel-labs/agent-skills",
-        "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+        "18e8440f8e9eebe072fe1617bf19af957e942a97",
     ),
     "netlify_context_and_tools": (
         "https://github.com/netlify/context-and-tools",
-        "905256ef236890a842be1ff1c5fd6bb07baa1890",
+        "7b7bae3041df96c61854a20459f6775b1bcc9d63",
     ),
     "mongodb_agent_skills": (
         "https://github.com/mongodb/agent-skills",
-        "776c47f6f705b19f1c0ef54d912a59066bef29a7",
+        "967cbea1a51e6b9387304e1e88ebf57151207c70",
     ),
     "supabase_agent_skills": (
         "https://github.com/supabase/agent-skills",
@@ -31,11 +31,11 @@ SOURCE_COMMITS = {
     ),
     "figma_mcp_server_guide": (
         "https://github.com/figma/mcp-server-guide",
-        "5f3024c3decd83ff6f0bfb3ef36a2c4cfbff961d",
+        "68e6bc05f47ab860cb320d422a264e9a119f7c81",
     ),
     "huggingface_skills": (
         "https://github.com/huggingface/skills",
-        "25910b3d0ba31a2ba102f901cdc9e008c278a69c",
+        "b6c2970abe68217cdca8236c92c1cb82cbb1b0c7",
     ),
 }
 

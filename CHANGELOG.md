@@ -1,5 +1,38 @@
 # Changelog
 
+## 2026-12-13 Catalog maintenance
+
+### Added
+
+- Promoted 95 current Blender skills from the reviewed global child source and
+  one custom Blender workflow into the catalog. Bundled upstream shared
+  references and MIT license copies so the skills work as standalone installs.
+- Added safe Stitch live-URL extraction and upload helpers, authenticated fetch
+  fallbacks, and focused local regression tests.
+
+### Changed
+
+- Migrated catalog metadata to the Agent Skills standard: required
+  `name`/`description` remain top-level; catalog `version`, `last_updated`, and
+  `tags` now live as strings under `metadata`. The catalog format is version
+  2.1.
+- Refreshed mapped upstream workflows against reviewed source commits, updated
+  source pins and snapshot labels, and generated the catalog index from Git-
+  indexed skill folders only.
+- Updated skill-maintenance documentation for current Codex, Copilot, and
+  Claude Code locations and the recommended 500-line main-file limit.
+
+### Fixed
+
+- Removed project-specific and private progress details from `serena-usage`.
+- Replaced stale Playwright snapshot paths and the fake password example.
+- Made normalization preflight all selected skills before writing, preserve
+  string-valued tags, and handle malformed metadata without partial changes.
+- Hardened child promotion and downstream sync against overwrite mistakes and
+  reparse-point paths; limited downstream sources to Git-indexed catalog
+  folders so local and untracked overlays are not copied; added tests for
+  staged-only catalog generation.
+
 ## 2026-11-16 Catalog maintenance
 
 ### Added

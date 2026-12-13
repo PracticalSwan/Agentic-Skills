@@ -21,9 +21,11 @@ useful across clients and easy to verify.
    revision. Import or refresh only material changes relevant to that mapping.
 4. Preserve applicable licenses, provenance, security safeguards, and
    cross-client fallbacks. Do not copy host metadata or credentials.
-5. Keep the folder name aligned with frontmatter `name`. Include `CHANGELOG.md`
-   for maintained skills and follow the required sections described in
-   [AGENTS.md](AGENTS.md).
+5. Keep the folder name aligned with frontmatter `name`. Use the standard
+   `name` and `description` fields; put catalog `version`, `last_updated`, and
+   `tags` inside string-valued `metadata`. Keep the main file under 500 lines
+   where practical, move technical detail into focused references, include a
+   `CHANGELOG.md`, and follow the section rules in [AGENTS.md](AGENTS.md).
 6. Update `scripts/skill-registry.json` and
    [REFERENCE_SOURCES.md](REFERENCE_SOURCES.md) for external provenance.
 7. Generate the public catalog index and update the relevant root
@@ -34,10 +36,11 @@ portable, materially useful, and distinct from existing catalog workflows.
 Avoid importing whole plugin bundles or skills that depend on unverified host
 tools.
 
-The 2026-11-16 plugin review selected no additional imports: available Codex
-engineering and security workflows either depend on host-specific facilities
-or overlap maintained review, security, and plugin-authoring skills. Recheck
-the catalog before importing a future candidate.
+Codex plugin skills are candidates only when they are self-contained,
+portable, materially useful, and distinct from existing catalog workflows.
+Review current package files and exact dependencies before importing a
+candidate. Never promote protected Codex-only overlays or host-managed skills,
+and do not infer skill usage from an installed plugin alone.
 
 ## Validate and sync
 
@@ -47,6 +50,9 @@ Run the focused checks after edits:
 py -3 scripts/validate-skills.py
 py -3 scripts/test_validate_skills.py
 py -3 scripts/test-promote-child-skills.py
+py -3 scripts/test-modernize-skills.py
+py -3 scripts/test_import_platform_skills.py
+py -3 scripts/test_build_skill_catalog.py
 py -3 scripts/build-skill-catalog.py --check
 git diff --check
 ```
@@ -59,12 +65,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-skills.ps1
 ```
 
 Compare the parent inventory with the downstream mirrors and verify hashes for
-maintained skill content. Preserve unknown personal skills and host-managed
-folders. Never sync to project-specific skill roots.
+maintained skill content. Sync reads top-level skill folders in the Git index;
+stage new catalog skills first. Preserve unknown personal skills and
+host-managed folders. Never sync to project-specific skill roots.
 
-During parent source maintenance, run
-`scripts/update-codex-local-blender-skills.ps1`. Its protected Codex-only
-overlay remains outside this catalog and all shared mirrors.
+Blender workflows are maintained in this catalog with each skill's shared
+references and license bundled for standalone installs. Preserve the custom
+`raw-scan-to-aaa-preserve-texture` skill's local snapshot label and attribution.
 
 ## Documentation and publication
 

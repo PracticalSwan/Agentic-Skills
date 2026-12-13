@@ -239,7 +239,7 @@ playwright-cli run-code "async page => {
 playwright-cli open https://app.example.com/login
 playwright-cli snapshot
 playwright-cli fill e1 "user@example.com"
-playwright-cli fill e2 "password123"
+playwright-cli fill e2 "$TEST_PASSWORD" # Bash; use $env:TEST_PASSWORD in PowerShell
 playwright-cli click e3
 
 # Save the authenticated state

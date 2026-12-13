@@ -5,6 +5,7 @@ import hashlib
 import json
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -15,7 +16,6 @@ if str(REPO_ROOT) not in sys.path:
 from scripts.platform_skill_manifest import (
     MCP_FALLBACKS as PLATFORM_MCP_FALLBACKS,
     PLATFORM_SKILLS,
-    SNAPSHOT_DATE as PLATFORM_SNAPSHOT_DATE,
     SOURCE_COMMITS as PLATFORM_SOURCE_COMMITS,
 )
 
@@ -23,36 +23,37 @@ from scripts.platform_skill_manifest import (
 SOURCE_COMMITS = {
     "awesome_copilot": ("https://github.com/github/awesome-copilot", "8ecd5b17f02fe5fbebf35eccd1867265eded811f"),
     "awesome_claude_skills": ("https://github.com/travisvn/awesome-claude-skills", "1da55aa810f206d3fe2005e7e3989b15a275d942"),
-    "anthropic_skills": ("https://github.com/anthropics/skills", "1780c5e5a552fd4d1c9d6a7b0cab26b0c2bef064"),
+    "anthropic_skills": ("https://github.com/anthropics/skills", "c82f95bc9d46711013adb11f692bcd915f559ce0"),
     "awesome_codex_skills": ("https://github.com/composio-community/awesome-codex-skills", "0930e1373789d2eda449039f7ac154b33031de89"),
     "voltagent_openclaw_skills": ("https://github.com/VoltAgent/awesome-openclaw-skills", "5492fcd98f7c52c69e1b2fa58790faf4fc90ce13"),
     "voltagent_awesome_agent_skills": ("https://github.com/VoltAgent/awesome-agent-skills", "6d483e29da745a010d88974ef6d0e50d15755e9a"),
     "kdense_scientific_skills": ("https://github.com/K-Dense-AI/scientific-agent-skills", "2d2065fb4520fa3f3f2bcf61cff26ec8b7eba4b5"),
-    "googleworkspace_cli": ("https://github.com/googleworkspace/cli", "cd3697e07eb520056dcf142d0c7439bbb9ba32e9"),
-    "avoid_ai_writing": ("https://github.com/conorbronsdon/avoid-ai-writing", "cc1d34319b4cc599bf503b80d35d7442bcde8047"),
-    "humanizer": ("https://github.com/blader/humanizer", "b48c832f0f809c1b5658edbb838c2521b72f2413"),
+    "googleworkspace_cli": ("https://github.com/googleworkspace/cli", "8e945eed02a8230af122ec6247cc218d28c1f1ce"),
+    "avoid_ai_writing": ("https://github.com/conorbronsdon/avoid-ai-writing", "4624012c6fa91d9a2cacb09c138d264ca7418f2e"),
+    "humanizer": ("https://github.com/blader/humanizer", "a32f24407364c74c812b43c15926d638bee1e072"),
     "codebase_to_course": ("https://github.com/zarazhangrui/codebase-to-course", "ff8837ecf8e9f6ce9874ffa42e42633394a52a00"),
     "nvidia_skills": ("https://github.com/NVIDIA/skills", "894f2d7dfee49085e84e21c1aad2513bc44a5b6d"),
-    "stitch_skills": ("https://github.com/google-labs-code/stitch-skills", "0337446dadde6f8c94210444e2aa9d546126480f"),
-    "xquik_x_twitter_scraper": ("https://github.com/Xquik-dev/x-twitter-scraper", "3e69f1f1f45cf603a70f87b00aa4aa32d441062c"),
+    "stitch_skills": ("https://github.com/google-labs-code/stitch-skills", "953d8f86cb1d19517afc93350e376b56778ee73"),
+    "xquik_x_twitter_scraper": ("https://github.com/Xquik-dev/x-twitter-scraper", "de78f187993a6f016c4fa647ba5fa1266afc0fe2"),
     "openai_skills": ("https://github.com/openai/skills", "49f948faa9258a0c61caceaf225e179651397431"),
     "superpowers_skills": ("https://github.com/obra/superpowers-skills", "cdcd624ad3fd8026deb692e565351854569798dd"),
     "superpowers_legacy": ("https://github.com/obra/superpowers", "22f0b463e7a5e579904dd6211a520321035526f7"),
-    "tavily_skills": ("https://github.com/tavily-ai/skills", "32889e61042e9b2dd90e44009dc4ed12825589c4"),
-    "matt_pocock_skills": ("https://github.com/mattpocock/skills", "5863806dd4e15c63174bee4e7515a4256792ecfa"),
+    "tavily_skills": ("https://github.com/tavily-ai/skills", "7805c202e844e1542d54a2458dbcec8e08245eef"),
+    "matt_pocock_skills": ("https://github.com/mattpocock/skills", "8497ce434abe59d36dc159ef47d46b4f84912c4f"),
     "supabase_agent_skills": ("https://github.com/supabase/agent-skills", "c9be0e931b7930f7d02126d04774d904c381e7d7"),
-    "gemini_skills": ("https://github.com/google-gemini/gemini-skills", "87fb0173d36fea4f87de4c3fbd0678cf929c0588"),
-    "vercel_agent_skills": ("https://github.com/vercel-labs/agent-skills", "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62"),
+    "gemini_skills": ("https://github.com/google-gemini/gemini-skills", "a57b3f3be71379f7f64743a8b3a8a2ff69dfa204"),
+    "vercel_agent_skills": ("https://github.com/vercel-labs/agent-skills", "18e8440f8e9eebe072fe1617bf19af957e942a97"),
     "web_quality_skills": ("https://github.com/addyosmani/web-quality-skills", "afa8da942115f2961fdbfa80807ea0b232ff6c00"),
     # The Playwright CLI is distributed as an npm package rather than as a
     # checkout of the parent catalog. Keep its release tag explicit and name
     # the npm package/version in the skill rationale.
-    "playwright_cli": ("https://github.com/microsoft/playwright-cli", "261206400b18cd0629a8b45dd14ea5488fcf261f"),
-    "playwright": ("https://github.com/microsoft/playwright", "bbd948344ea9a60bf1e6f125c02ca99b2b51593b"),
+    "playwright_cli": ("https://github.com/microsoft/playwright-cli", "9d4d8e9a9070b2cb3438e64477b2f2674f52bce0"),
+    "playwright": ("https://github.com/microsoft/playwright", "dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a"),
+    "blender_skills": ("https://github.com/arjun988/blender-skills", "7b6c2b12b00c9774d4e504f785db32ce9761f250"),
 }
 SOURCE_COMMITS.update(PLATFORM_SOURCE_COMMITS)
 
-SNAPSHOT_DATE = PLATFORM_SNAPSHOT_DATE
+SNAPSHOT_DATE = date.today().isoformat()
 
 SUPERPOWERS = {
     "brainstorming",
@@ -294,6 +295,21 @@ LOCAL_SNAPSHOT_SKILLS = {
     "plugin-creator",
 }
 
+SOURCE_PATH_SNAPSHOT_SKILLS = {
+    "frontend-design",
+    "doc",
+    "hf-mcp",
+    "huggingface-best",
+    "huggingface-community-evals",
+    "huggingface-llm-trainer",
+    "huggingface-local-models",
+    "huggingface-lora-space-builder",
+    "huggingface-paper-publisher",
+    "huggingface-tool-builder",
+    *OPENAI_CURRENT.keys(),
+}
+SNAPSHOT_SOURCE_KEYS = {"openai_skills"}
+
 
 PLAYWRIGHT_SKILLS = {
     "playwright-cli": (
@@ -340,8 +356,8 @@ def tree_digest(root: Path) -> str:
 def tracked_skill_names(repo_root: Path) -> set[str]:
     result = subprocess.run(
         [
-            "git", "-C", str(repo_root), "ls-files", "--cached", "--others",
-            "--exclude-standard", "--", "*/SKILL.md", "SKILL.md",
+            "git", "-C", str(repo_root), "ls-files", "--cached",
+            "--", "*/SKILL.md", "SKILL.md",
         ],
         check=True,
         capture_output=True,
@@ -358,10 +374,13 @@ def write_reference_sources(repo_root: Path, data: dict[str, Any]) -> None:
     tracked_names = tracked_skill_names(repo_root)
     refs = data["reference_installs"]
     visible = sorted((name, metadata) for name, metadata in refs.items() if name in tracked_names)
+
+    def source_status(key: str) -> str:
+        return "snapshot" if key in SNAPSHOT_SOURCE_KEYS else "pinned"
+
     source_rows = "\n".join(
-        f"| `{key}` | `{metadata['repo']}` | `{metadata['commit']}` |"
+        f"| `{key}` | `{metadata['repo']}` | `{metadata['commit']}` | {source_status(key)} |"
         for key, metadata in sorted(data["source_commits"].items())
-        if key != "blender_skills"
     )
 
     def source_revision(metadata: dict[str, Any]) -> str:
@@ -369,8 +388,13 @@ def write_reference_sources(repo_root: Path, data: dict[str, Any]) -> None:
             return "catalog snapshot"
         return f"`{metadata['source_commit']}`"
 
+    def skill_status(metadata: dict[str, Any]) -> str:
+        if metadata.get("status") == "snapshot" or str(metadata["source_repo"]).startswith("local-snapshot://"):
+            return "snapshot"
+        return "pinned"
+
     tracked_rows = "\n".join(
-        f"| `{name}` | `{metadata['source_repo']}` | {source_revision(metadata)} | `{metadata['source_path']}` |"
+        f"| `{name}` | `{metadata['source_repo']}` | {source_revision(metadata)} | {skill_status(metadata)} | `{metadata['source_path']}` |"
         for name, metadata in visible
     )
     maintained = tracked_names - set(data.get("copied_official_superpowers", []))
@@ -381,24 +405,29 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 
 ## Snapshot ({SNAPSHOT_DATE})
 
-- `{len(visible)}` Git-visible skills have an external or catalog-snapshot provenance mapping.
-- `{len(pending)}` Git-visible maintained skills have no source mapping recorded; absence of a mapping does not imply an external source.
+- `{len(visible)}` indexed skills have an external or catalog-snapshot provenance mapping.
+- `{len(pending)}` indexed maintained skills have no source mapping recorded; absence of a mapping does not imply an external source.
 - `{len(data['copied_official_superpowers'])}` copied official Superpowers are classified separately and are not listed as maintained imports.
 - Personal overlays and protected host-managed skill sources are excluded from this report.
 
-## Pinned Source Revisions
+## Reviewed Source Revisions
 
-| Source | Repository | Revision |
-|--------|------------|----------|
+| Source | Repository | Revision | Status |
+|--------|------------|----------|--------|
 {source_rows}
 
 ## Tracked Skill Provenance
 
-| Skill | Source | Revision | Source Path |
-|-------|--------|----------|-------------|
+| Skill | Source | Revision | Status | Source Path |
+|-------|--------|----------|--------|-------------|
 {tracked_rows}
 
-Refresh exact mapped source paths before importing. Keep catalog-local snapshots labeled as snapshots, preserve third-party license text, and do not publish local machine paths or project-specific source locations.
+`pinned` means the mapped source path was checked at the recorded revision.
+`snapshot` means the source path is retired, unavailable, or intentionally
+retained as a catalog-local snapshot; it is not presented as current upstream
+content. Refresh exact mapped paths before importing, preserve third-party
+license text, and do not publish local machine paths or project-specific source
+locations.
 """
     (repo_root / "REFERENCE_SOURCES.md").write_text(content, encoding="utf-8")
 
@@ -412,17 +441,11 @@ def main() -> int:
         key: {"repo": repo, "commit": commit}
         for key, (repo, commit) in SOURCE_COMMITS.items()
     }
-    previous_blender_pin = data.get("source_commits", {}).get("blender_skills")
-    if previous_blender_pin:
-        source_commits["blender_skills"] = previous_blender_pin
-    blender_config = data.get("codex_local_only_skill_sets", {}).get("blender_skills", {})
-    if blender_config:
-        blender_config["checkout"] = "%USERPROFILE%/.codex/vendor/blender-skills"
-        blender_config["install_root"] = "%USERPROFILE%/.codex/skills"
-        blender_config["manifest"] = "%USERPROFILE%/.codex/vendor/blender-skills-install.json"
     data["source_commits"] = source_commits
     data["copied_official_superpowers"] = sorted(SUPERPOWERS)
     data["codex_system_managed_skills"] = sorted(CODEX_SYSTEM_SKILLS)
+    data.pop("codex_local_only_skill_names", None)
+    data.pop("codex_local_only_skill_sets", None)
 
     current_by_repo = {repo: commit for repo, commit in SOURCE_COMMITS.values()}
     refs = data.setdefault("reference_installs", {})
@@ -448,9 +471,13 @@ def main() -> int:
     # The upstream Gemini package consolidated the Interactions workflow into
     # gemini-api-dev and removed this standalone path at its current head.
     refs.pop("gemini-interactions-api", None)
-    for metadata in refs.values():
+    for name, metadata in refs.items():
         source_repo = metadata.get("source_repo")
-        if source_repo in current_by_repo:
+        if (
+            source_repo in current_by_repo
+            and metadata.get("status") != "snapshot"
+            and name not in SOURCE_PATH_SNAPSHOT_SKILLS
+        ):
             metadata["source_commit"] = current_by_repo[source_repo]
 
     refs.update(
@@ -466,6 +493,7 @@ def main() -> int:
                 "source_commit": "30444aed500c00c85294d12074f6e3ee794f808a",
                 "source_path": "skills/.curated/frontend-skill",
                 "reason": "Canonical consolidation that preserves modified historical OpenAI art-direction guidance under Apache-2.0 alongside the original local MIT skill; reviewed premium guidance was restated rather than copied.",
+                "status": "snapshot",
             },
             "docx": {
                 "source_repo": "https://github.com/anthropics/skills",
@@ -504,7 +532,8 @@ def main() -> int:
             "source_repo": "https://github.com/openai/skills",
             "source_commit": SOURCE_COMMITS["openai_skills"][1],
             "source_path": source_path,
-            "reason": "Promoted from the Codex child root and refreshed from the current canonical OpenAI skills source.",
+            "reason": "Retained as a reviewed snapshot from the deprecated openai/skills repository; current OpenAI plugin skills are not assumed to be drop-in replacements.",
+            "status": "snapshot",
         }
     for name, (source_path, reason) in TAVILY_SKILLS.items():
         refs[name] = {
@@ -670,6 +699,15 @@ def main() -> int:
             "servers": ["Tavily MCP Server"],
             "fallback": tavily_fallback,
         }
+
+    for name in SOURCE_PATH_SNAPSHOT_SKILLS:
+        if name in refs:
+            refs[name]["status"] = "snapshot"
+    for name, metadata in refs.items():
+        if str(metadata.get("source_repo", "")).startswith("local-snapshot://"):
+            metadata["status"] = "snapshot"
+        elif name not in SOURCE_PATH_SNAPSHOT_SKILLS:
+            metadata["status"] = "pinned"
     mcp_skills["supabase"] = {
         "mode": "Preferred",
         "servers": ["Supabase MCP Server"],

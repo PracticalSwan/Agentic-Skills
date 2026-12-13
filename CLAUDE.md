@@ -25,6 +25,9 @@ available in the active session.
   evidence from its result.
 - Keep credentials and private workspace details out of prompts, logs, and
   tracked examples.
+- Codex user skills are commonly loaded from `.agents/skills`; `.codex/skills`
+  remains a compatibility location. Changes are detected automatically, so
+  restart only when an update does not appear.
 
 ## Catalog maintenance
 

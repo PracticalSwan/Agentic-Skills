@@ -5,13 +5,13 @@ import argparse
 import json
 import re
 import shutil
+from datetime import date
 from pathlib import Path
 
 
-DATE = "2026-07-29"
-MCP_VERIFIED_DATE = "2026-06-15"
+DATE = date.today().isoformat()
 SOURCE_REPO = "https://github.com/google-labs-code/stitch-skills"
-SOURCE_COMMIT = "7b53207b94e62911777d53d4238b5f8c88c2b519"
+SOURCE_COMMIT = "953d8f86cb1d19517afc93350e376b56778ee73"
 COPY_DIRS = {"scripts", "resources", "references", "reference", "examples"}
 COPY_FILES = {"package.json", "package-lock.json"}
 
@@ -400,15 +400,15 @@ SKILLS = [
 
 
 def render_frontmatter(skill: dict) -> str:
-    tags = ", ".join(skill["tags"])
     return (
         "---\n"
         f"name: {skill['dest']}\n"
-        'version: "2.0"\n'
-        f"last_updated: {DATE}\n"
-        f"tags: [{tags}]\n"
-        f"description: \"{skill['description']}\"\n"
+        f"description: {json.dumps(skill['description'], ensure_ascii=False)}\n"
         "license: Apache-2.0\n"
+        "metadata:\n"
+        f"  version: \"2.1\"\n"
+        f"  last_updated: \"{DATE}\"\n"
+        f"  tags: {json.dumps('[' + ', '.join(skill['tags']) + ']')}\n"
         "---\n\n"
     )
 
@@ -449,9 +449,9 @@ This skill is a catalog-normalized import from `{SOURCE_REPO}` at commit `{SOURC
 - `scripts/` are optional helpers. On Windows, prefer PowerShell or Node equivalents unless Git Bash or WSL is actually available.
 - Keep generated `.stitch/` files out of commits unless the user explicitly wants them as durable examples.
 
-## Corrected Stitch MCP Surface
+## Stitch MCP Tool Availability
 
-Verified in this workspace on {MCP_VERIFIED_DATE}: `create_project`, `upload_design_md`, `create_design_system_from_design_md`, `list_design_systems`, and `apply_design_system`. This 2026-07-29 source refresh did not re-verify a broader live MCP surface. Do not claim `list_projects`, `list_screens`, `get_project`, `get_screen`, `generate_screen_from_text`, `edit_screens`, or `generate_variants` were used unless the current host exposes those exact tools in the active tool list.
+This import does not verify a live Stitch MCP server or its tool list. Use only exact tools exposed by the active host; otherwise use local files or the Stitch web UI fallback.
 
 ## Anti-Patterns
 
@@ -476,7 +476,7 @@ This skill is written to stay usable across GitHub Copilot, Claude Code, and Cod
 
 - GitHub Copilot: keep the folder in a Copilot-visible skill or plugin path, or wrap the workflow as project instructions if the host does not support portable skill folders directly.
 - Claude Code: keep the folder in a local skills directory or a compatible plugin or marketplace source.
-- Codex: install or sync the folder into `$CODEX_HOME/skills/<skill-name>` and restart Codex after major changes.
+- Codex: install the folder under `.agents/skills` or the user skill root. Changes are detected automatically; restart only if an update does not appear.
 
 <!-- PORTABILITY:END -->
 
@@ -506,7 +506,7 @@ def render_changelog_entry(skill: dict) -> str:
 
 ### Changed
 
-- Normalized the refreshed workflow into the local `version: "2.0"` schema with folder-safe naming.
+- Normalized catalog metadata and cross-client guidance for version 2.1.
 - Preserved the verified design-system MCP boundary while incorporating compatible upstream workflow and helper-script improvements.
 
 ### Fixed
@@ -526,11 +526,12 @@ def render_router() -> str:
     related += "\n- [frontend-design](../frontend-design/SKILL.md): Use when the task needs general UI composition beyond Stitch."
     return f"""---
 name: stitch-design
-version: "2.0"
-last_updated: {DATE}
-tags: [stitch, design, frontend, ui, mcp]
-description: "Route Google Stitch tasks to the correct imported Stitch skill, with verified MCP tool boundaries, upload safety, and cross-client fallback guidance."
+description: {json.dumps("Route Google Stitch tasks to the correct imported Stitch skill, with verified MCP tool boundaries, upload safety, and cross-client fallback guidance.")}
 license: Apache-2.0
+metadata:
+  version: "2.1"
+  last_updated: "{DATE}"
+  tags: "[stitch, design, frontend, ui, mcp]"
 ---
 
 # Stitch Design
@@ -553,9 +554,9 @@ Use this as the entrypoint for Google Stitch work. The old local monolithic Stit
 
 The previous `stitch-design` skill repeated design-md, React conversion, build-loop, prompt-enhancement, Remotion, and shadcn/ui guidance in one large file. Those important parts were not removed; they were moved into dedicated skills with clearer triggers, support assets, and verification protocols. This entrypoint stays small so agents choose the narrowest Stitch workflow first.
 
-## Verified Stitch MCP Surface
+## Stitch MCP Tool Availability
 
-Verified in this workspace on {MCP_VERIFIED_DATE}: `create_project`, `upload_design_md`, `create_design_system_from_design_md`, `list_design_systems`, and `apply_design_system`. This 2026-07-29 source refresh did not re-verify a broader live MCP surface. Treat screen lookup, screen generation, screen editing, and variant generation tools as optional host-specific capabilities. Use them only when they are present in the active tool list.
+This import does not verify a live Stitch MCP server or its tool list. Use only exact tools exposed by the active host; otherwise use local files or the Stitch web UI fallback.
 
 ## Common Workflow
 
@@ -591,7 +592,7 @@ This skill is written to stay usable across GitHub Copilot, Claude Code, and Cod
 
 - GitHub Copilot: keep the folder in a Copilot-visible skill or plugin path, or wrap the workflow as project instructions if the host does not support portable skill folders directly.
 - Claude Code: keep the folder in a local skills directory or a compatible plugin or marketplace source.
-- Codex: install or sync the folder into `$CODEX_HOME/skills/<skill-name>` and restart Codex after major changes.
+- Codex: install the folder under `.agents/skills` or the user skill root. Changes are detected automatically; restart only if an update does not appear.
 
 <!-- PORTABILITY:END -->
 

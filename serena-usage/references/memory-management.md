@@ -1,236 +1,114 @@
 # Serena Memory Management Reference
 
-## Overview
+Use memories to preserve durable project context across sessions. Keep them focused, current, and appropriate for the workspace that owns them.
 
-Serena's memory system provides persistent project context across AI agent sessions. Memories store architectural decisions, active context, progress tracking, and project intelligence that survives session resets.
+## Optional Memory Types
 
-## Memory Naming Conventions
+| Name | Purpose |
+|---|---|
+| `project-brief` | Goals, scope, and durable requirements |
+| `active-context` | Current focus, recent decisions, and next steps |
+| `system-patterns` | Architecture and conventions that affect future work |
+| `tech-context` | Tools, dependencies, and setup constraints |
+| `progress` | Completed work, remaining work, and blockers |
+| `task-index` | Links to active task memories |
+| `task-{id}` | Notes for a task that needs continuity |
 
-Use standardized names for core memories to ensure consistency:
+These names are conventions. Follow the project's established memory structure when one exists.
 
-| Memory Name | Purpose | Update Frequency |
-|---|---|---|
-| `project-brief` | Core requirements, goals, project scope | Rarely (foundation document) |
-| `active-context` | Current work focus, recent changes, next steps | Every session |
-| `system-patterns` | Architecture, design patterns, component relationships | When patterns change |
-| `tech-context` | Technologies, setup, constraints, dependencies | When stack changes |
-| `progress` | What works, what's left, known issues | After significant work |
-| `task-index` | Master list of all tasks with statuses | When tasks change |
-| `task-{id}` | Individual task details (e.g. `task-001-auth`) | During task work |
+## Create, Read, Update, Remove
 
-### Custom Memory Names
+### Create
 
-For project-specific memories beyond the core set:
+Create a memory only for information likely to help later work. First list and read relevant existing memories. Keep new content limited to the durable decision or task state.
 
-- Use lowercase kebab-case: `api-contracts`, `deployment-config`
-- Prefix with domain: `db-schema-decisions`, `ui-component-inventory`
-- Be descriptive but concise: `auth-flow-decisions` not `decisions-about-authentication-flow`
-
-## Memory Lifecycle
-
-### Create (`write_memory`)
-
-Create a new memory when:
-
-- Starting a new project (core memories)
-- Discovering a pattern worth preserving
-- Making an architectural decision
-- Beginning a new task or feature
-- Establishing a convention that should persist
-
-```
+```text
 Tool: write_memory
 Parameters:
   name: "active-context"
   content: |
     ## Current Focus
-    Implementing user authentication with OAuth2.
+    Compare the current search implementation with the agreed acceptance criteria.
 
-    ## Recent Changes
-    - Set up project structure with Next.js 15
-    - Configured MongoDB Atlas connection
+    ## Decision
+    Keep filtering in the existing query layer.
 
-    ## Next Steps
-    - Implement login/signup pages
-    - Set up JWT token handling
+    ## Next Step
+    Add the missing pagination check and update the relevant test.
 ```
 
-### Read (`read_memory`)
+### Read
 
-Read memories at the start of every session and when:
+Read only memories relevant to the current task or requested handoff.
 
-- Resuming work after a break
-- Starting a task that may relate to past decisions
-- Checking what patterns are established
-- Verifying current project status
-
-```
+```text
 Tool: read_memory
 Parameters:
   name: "system-patterns"
 ```
 
-### Update (`edit_memory`)
+### Update
 
-Update (not replace) a memory when:
+Read the target memory before editing it. Add the new fact, date it, and preserve prior context that remains useful.
 
-- Adding new information to existing context
-- Correcting outdated details
-- Marking tasks as complete
-- Recording new decisions alongside existing ones
-
-```
+```text
 Tool: edit_memory
 Parameters:
   name: "progress"
   content: |
-    ## What Works
-    - User authentication (login, signup, logout)
-    - Recipe CRUD operations
-    - Search with filters
-
-    ## In Progress
-    - Rating system
-    - Comment moderation
-
-    ## Known Issues
-    - Session timeout not handled gracefully
+    ## Update - YYYY-MM-DD
+    - The requested behavior now has a regression check.
+    - Remaining limitation: the integration environment was unavailable.
 ```
 
-### Delete (`delete_memory`)
+### Remove
 
-Delete a memory when:
+Inspect the exact memory and its references before removal. Delete only when the user requests removal or approves the exact target. Preserve useful history when the new information can be consolidated safely.
 
-- A task is fully complete and archived
-- Information has been consolidated into another memory
-- The memory is no longer relevant to the project
+## Content Guidelines
 
-```
-Tool: delete_memory
-Parameters:
-  name: "task-003-deprecated-feature"
-```
+- Prefer short bullets over narrative logs.
+- Separate confirmed behavior, decisions, and open questions.
+- Keep timestamps and status current; remove obsolete next steps when they no longer apply.
+- Store secrets, credentials, and private personal information only in approved secure systems, never in agent-readable memory.
+- Do not copy one project's configuration, paths, data, or memory names into shared skills or unrelated workspaces.
 
-## Memory Content Structure Guidelines
-
-### project-brief
+## Example Project Brief
 
 ```markdown
-## Project Name
-Kitchen Odyssey - Recipe Management Application
-
-## Core Requirements
-- User authentication and profiles
-- Recipe CRUD with rich media
-- Search and filtering
-- Social features (comments, ratings)
-
 ## Goals
-- Responsive, accessible UI
-- Sub-200ms API response times
-- Support 1000+ concurrent users
+- Make the catalog easier to search.
+- Keep existing integrations working.
 
-## Scope Boundaries
-- No payment processing
-- No real-time collaboration (v1)
+## Constraints
+- Preserve the public file format.
+- Verify changes with the repository checks.
+
+## Open Questions
+- Which legacy clients still need explicit support?
 ```
 
-### active-context
+## Example Task Memory
 
 ```markdown
-## Current Focus
-[One sentence describing the primary task]
+# task-search
 
-## Recent Changes
-- [Change 1 with date]
-- [Change 2 with date]
+**Status:** In progress
+**Updated:** YYYY-MM-DD
 
-## Active Decisions
-- Chose [X] over [Y] because [reason]
+## Request
+Add filtering to the item search page.
 
-## Blockers
-- [Any blocking issues]
-
-## Next Steps
-1. [Immediate next action]
-2. [Follow-up action]
+## Plan
+- Inspect existing search code and tests.
+- Implement the smallest compatible change.
+- Run targeted checks and record any limitation.
 ```
 
-### system-patterns
+## Common Failure Modes
 
-```markdown
-## Architecture
-[High-level architecture description]
-
-## Design Patterns
-- Repository pattern for data access
-- Context providers for shared state
-- Compound components for complex UI
-
-## Component Relationships
-- AuthContext wraps all protected routes
-- RootLayout provides navigation and sidebar
-
-## Conventions
-- File naming: PascalCase for components, camelCase for utilities
-- API routes follow REST conventions
-```
-
-### task-{id}
-
-```markdown
-## Task: [Title]
-**Status:** In Progress
-**Priority:** High
-
-## Description
-[What needs to be done]
-
-## Approach
-[How it will be implemented]
-
-## Subtasks
-- [x] Subtask 1
-- [ ] Subtask 2
-- [ ] Subtask 3
-
-## Progress Log
-### 2026-02-11
-- Started implementation of feature X
-- Discovered dependency on module Y
-```
-
-## Best Practices
-
-### Session Continuity
-
-1. **Always read core memories first**: Start every session by reading `active-context` and `progress`
-2. **Update before ending**: Write session accomplishments to `active-context` and `progress` before finishing
-3. **Record decisions immediately**: Don't wait — write architectural decisions to `system-patterns` as they happen
-4. **Link related memories**: Reference other memory names in content (e.g., "See `system-patterns` for architecture details")
-
-### Memory Size Considerations
-
-- Keep individual memories focused and under 2000 words
-- Split large memories into related sub-memories (e.g., `api-contracts-auth`, `api-contracts-recipes`)
-- Use bullet points and tables over prose for scannability
-- Remove resolved items from `active-context` — move completed work to `progress`
-
-### Linking Related Memories
-
-Reference other memories by name within content:
-
-```markdown
-## Authentication Decision
-Chose JWT over sessions. Full rationale in `tech-context`.
-Implementation tracked in `task-005-auth`.
-Related patterns documented in `system-patterns` under "Auth Flow".
-```
-
-### Anti-Patterns
-
-- **Stale memories**: Forgetting to update `active-context` leads to confusion next session
-- **Duplicate information**: Store facts in one canonical memory, reference it from others
-- **Overly broad memories**: A single memory covering everything becomes hard to parse
-- **Missing task memories**: Not creating `task-{id}` memories means losing implementation context
-- **No progress log**: Without dated entries, you can't reconstruct the timeline of decisions
+- **Stale context:** Re-read before using a status or decision from an older date.
+- **Duplicates:** Search existing memories before creating another one.
+- **Overly broad records:** Split durable decisions from short-lived task progress.
+- **Unclear ownership:** Keep project memories with the project that owns them.
+- **Unapproved removal:** Preserve the exact target until its removal is authorized.

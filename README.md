@@ -12,10 +12,11 @@ examples, or scripts where they improve the workflow.
   revisions, and mapped skill paths.
 - [Security policy](SECURITY.md): reporting and safe handling expectations.
 
-The active catalog currently contains **251 skills**: 219 maintained skills
-and 32 copied official Superpowers workflows. Machine-local overlays are not
-part of this public inventory. The generated index includes tracked and
-non-ignored catalog folders so a reviewed new import appears before commit.
+The catalog currently contains **347 skills**: 315 maintained workflows and
+32 copied official Superpowers workflows. Machine-local overlays are not part
+of this public inventory. The index and downstream sync use top-level skill
+folders in the Git index; stage new skill folders before generating the index
+or syncing. Untracked and ignored personal overlays are excluded and preserved.
 
 ## Use a skill
 
@@ -39,12 +40,17 @@ and safety boundaries are in
 
 ```powershell
 py -3 scripts/validate-skills.py
+py -3 scripts/test_validate_skills.py
+py -3 scripts/test_modernize_skills.py
+py -3 scripts/test-promote-child-skills.py
 py -3 scripts/build-skill-catalog.py
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-skills.ps1
 ```
 
 The sync script enforces the three user-global destinations and preserves
-host-managed or unknown personal skills. Do not use it to deploy into a
+host-managed or unknown personal skills. It syncs only top-level skill folders
+in the Git index; stage new skill folders first. Untracked and ignored personal
+overlays are excluded from the source inventory. Do not use it to deploy into a
 project-specific skill directory.
 
 ## Documentation

@@ -254,7 +254,7 @@ trainer.push_to_hub()
 
 ## Authentication Methods
 
-For a complete guide on token types, `$HF_TOKEN` automatic replacement, `secrets` vs `env` differences, and security best practices, see the `hugging-face-jobs` skill → *Token Usage Guide*.
+For current job options and token handling, consult the official [Hugging Face Jobs guide](https://huggingface.co/docs/huggingface_hub/guides/jobs). Keep tokens in the approved secret store and pass them through the documented `secrets` mechanism; never place a token value in a script, command, or committed configuration.
 
 **Recommended:** Always pass tokens via `secrets` (encrypted server-side):
 

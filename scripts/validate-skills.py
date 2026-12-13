@@ -3,20 +3,21 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
+from datetime import date
 from pathlib import Path
 
 FRONTMATTER_RE = re.compile(r"^---\r?\n(.*?)\r?\n---\r?\n?", re.DOTALL)
 ALLOWED_FRONTMATTER_KEYS = {
     "name",
     "description",
-    "version",
-    "last_updated",
-    "tags",
     "license",
-    "metadata",
     "compatibility",
+    "metadata",
+    "allowed-tools",
 }
-REQUIRED_FRONTMATTER_KEYS = {"name", "description", "version", "last_updated", "tags"}
+REQUIRED_FRONTMATTER_KEYS = {"name", "description"}
+REQUIRED_CATALOG_METADATA = {"version", "last_updated", "tags"}
 SKIP_SCAN_DIRS = {".git", ".serena"}
 SKIP_BYTECODE_DIRS = {".git", ".serena", ".venv", "venv", "env", "__pycache__"}
 BAD_TEXT_MARKERS = {
@@ -31,7 +32,7 @@ REMOVED_CLIENT_RE = re.compile(
     r"\b(?:Gemini\s+CLI|Antigravity\s+(?:CLI|IDE|host(?:\s+integration)?))\b",
     re.IGNORECASE,
 )
-VALID_SKILL_NAME_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+VALID_SKILL_NAME_RE = re.compile(r"^(?=.{1,64}$)[a-z0-9]+(?:-[a-z0-9]+)*$")
 DOWNSTREAM_ROOT_SUFFIXES = (".agents\\skills", ".codex\\skills", ".claude\\skills")
 ACTIVE_ROOT_DOCS = [
     "README.md",
@@ -65,20 +66,88 @@ def has_profile_derived_downstream_roots(sync_script: str) -> bool:
     return "alloweddownstreamroots" in normalized.lower()
 
 
-def parse_frontmatter(skill_path: Path) -> dict[str, str]:
+def strip_yaml_comment(value: str) -> str:
+    quote: str | None = None
+    escaped = False
+    for index, character in enumerate(value):
+        if quote == '"' and character == "\\" and not escaped:
+            escaped = True
+            continue
+        if quote and character == quote and not escaped:
+            quote = None
+        elif not quote and character in {'"', "'"}:
+            quote = character
+        elif not quote and character == "#" and index > 0 and value[index - 1].isspace():
+            return value[:index].rstrip()
+        escaped = False
+    return value.rstrip()
+
+
+def parse_scalar(value: str) -> object:
+    """Parse the scalar forms emitted by the catalog's YAML frontmatter."""
+    value = strip_yaml_comment(value).strip()
+    if len(value) >= 2 and value[0] == value[-1] == '"':
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            return value[1:-1].replace('\\"', '"').replace("\\\\", "\\")
+        return parsed
+    if len(value) >= 2 and value[0] == value[-1] == "'":
+        return value[1:-1].replace("''", "'")
+    if value.lower() in {"true", "false"}:
+        return value.lower() == "true"
+    if value.lower() in {"null", "~"}:
+        return None
+    if value.startswith("["):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            # YAML flow lists also allow unquoted strings; they are invalid for
+            # the string-only catalog metadata, so retain a non-string value.
+            return [item.strip().strip("'\"") for item in value[1:-1].split(",") if item.strip()]
+    if value.startswith("{"):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            return value
+    return value
+
+
+def parse_frontmatter(skill_path: Path) -> dict[str, object]:
     text = skill_path.read_text(encoding="utf-8")
     match = FRONTMATTER_RE.match(text)
     if not match:
-      raise ValueError(f"{skill_path} is missing YAML frontmatter.")
+        raise ValueError(f"{skill_path} is missing YAML frontmatter.")
 
-    metadata: dict[str, str] = {}
-    for line in match.group(1).splitlines():
+    metadata: dict[str, object] = {}
+    metadata_block: dict[str, object] | None = None
+    for line_number, line in enumerate(match.group(1).splitlines(), start=1):
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
         if line.startswith((" ", "\t")):
+            if metadata_block is None or not line.startswith("  ") or line.startswith("   "):
+                raise ValueError(f"{skill_path}: invalid nested YAML at frontmatter line {line_number}.")
+            if ":" not in line[2:]:
+                raise ValueError(f"{skill_path}: invalid metadata entry at frontmatter line {line_number}.")
+            key, value = line[2:].split(":", 1)
+            key = key.strip()
+            if not key or key in metadata_block:
+                raise ValueError(f"{skill_path}: duplicate or empty metadata key at frontmatter line {line_number}.")
+            metadata_block[key] = parse_scalar(value)
             continue
         if ":" not in line:
-            continue
+            raise ValueError(f"{skill_path}: invalid YAML at frontmatter line {line_number}.")
         key, value = line.split(":", 1)
-        metadata[key.strip()] = value.strip().strip("'").strip('"')
+        key = key.strip()
+        value = value.strip()
+        if not key or key in metadata:
+            raise ValueError(f"{skill_path}: duplicate or empty frontmatter key at line {line_number}.")
+        if key == "metadata" and not value:
+            metadata_block = {}
+            metadata[key] = metadata_block
+        else:
+            metadata_block = None
+            metadata[key] = parse_scalar(value)
 
     missing_required = sorted(REQUIRED_FRONTMATTER_KEYS - set(metadata))
     if missing_required:
@@ -88,11 +157,109 @@ def parse_frontmatter(skill_path: Path) -> dict[str, str]:
     return metadata
 
 
-def iter_source_markdown(repo_root: Path) -> list[Path]:
+def git_visible_skill_dirs(repo_root: Path) -> list[Path]:
+    result = subprocess.run(
+        ["git", "ls-files", "--cached", "-z"],
+        cwd=repo_root,
+        check=True,
+        capture_output=True,
+    )
+    paths = result.stdout.decode("utf-8").split("\0")
     return sorted(
-        path
-        for path in repo_root.rglob("*.md")
-        if not any(part in SKIP_SCAN_DIRS for part in path.parts)
+        repo_root / relative.parent
+        for raw_path in paths
+        if raw_path.endswith("/SKILL.md")
+        and len((relative := Path(raw_path)).parts) == 2
+        and not relative.parts[0].startswith(".")
+        and (repo_root / relative).is_file()
+    )
+
+
+def validate_frontmatter_fields(skill_name: str, metadata: dict[str, object]) -> list[str]:
+    issues: list[str] = []
+    if metadata.get("name") != skill_name:
+        issues.append(f"frontmatter name {metadata.get('name')!r} does not match folder name.")
+    if not VALID_SKILL_NAME_RE.fullmatch(skill_name):
+        issues.append("folder name must use 1-64 lowercase letters, digits, and single hyphens.")
+    unknown_keys = sorted(set(metadata) - ALLOWED_FRONTMATTER_KEYS)
+    if unknown_keys:
+        issues.append(f"unsupported top-level frontmatter keys: {', '.join(unknown_keys)}.")
+
+    description = metadata.get("description")
+    if not isinstance(description, str) or not 1 <= len(description) <= 1024:
+        issues.append("description must be a string of 1-1024 characters.")
+    elif not description.strip():
+        issues.append("description must contain non-whitespace text.")
+    for key in ("license", "compatibility", "allowed-tools"):
+        if key in metadata and not isinstance(metadata[key], str):
+            issues.append(f"optional frontmatter field '{key}' must be a string.")
+    compatibility = metadata.get("compatibility")
+    if isinstance(compatibility, str) and len(compatibility) > 500:
+        issues.append("compatibility must be at most 500 characters.")
+
+    catalog_metadata = metadata.get("metadata")
+    if not isinstance(catalog_metadata, dict):
+        issues.append("metadata must be a string-to-string mapping.")
+        catalog_metadata = {}
+    elif any(not isinstance(key, str) or not isinstance(value, str) for key, value in catalog_metadata.items()):
+        issues.append("metadata values must all be strings.")
+    missing_catalog_metadata = sorted(REQUIRED_CATALOG_METADATA - set(catalog_metadata))
+    if missing_catalog_metadata:
+        issues.append(f"metadata is missing catalog fields: {', '.join(missing_catalog_metadata)}.")
+    last_updated = catalog_metadata.get("last_updated")
+    for key in REQUIRED_CATALOG_METADATA:
+        value = catalog_metadata.get(key)
+        if isinstance(value, str) and not value.strip():
+            issues.append(f"metadata.{key} must not be empty.")
+    if isinstance(last_updated, str):
+        try:
+            if date.fromisoformat(last_updated).isoformat() != last_updated:
+                raise ValueError
+        except ValueError:
+            issues.append("metadata.last_updated must be a valid YYYY-MM-DD date.")
+    return issues
+
+
+def validate_mcp_section(body: str) -> list[str]:
+    """Require an explicit preferred-server declaration and usable fallback."""
+    match = re.search(
+        r"(?ms)^## MCP Availability And Fallback\s*\r?\n(.*?)(?=^## |\Z)",
+        body,
+    )
+    if not match:
+        return ["missing MCP Availability And Fallback section"]
+
+    section = match.group(1)
+    issues: list[str] = []
+    if not re.search(r"(?m)^Preferred MCP Server:[ \t]*\S", section):
+        issues.append("MCP section is missing the Preferred MCP Server line")
+
+    fallback_steps = [
+        line
+        for line in section.splitlines()
+        if re.match(r"^\s*-\s+\S", line)
+        and not re.search(r"(?i)\bdo not claim\b", line)
+        and not re.search(r"(?i)^\s*-\s+use the documented fallback when this server is unavailable\.?\s*$", line)
+    ]
+    if not fallback_steps:
+        issues.append("MCP section must give at least one actionable fallback step")
+    return issues
+
+
+def iter_source_markdown(repo_root: Path) -> list[Path]:
+    result = subprocess.run(
+        ["git", "ls-files", "--cached", "-z"],
+        cwd=repo_root,
+        check=True,
+        capture_output=True,
+    )
+    paths = [Path(raw_path) for raw_path in result.stdout.decode("utf-8").split("\0") if raw_path]
+    return sorted(
+        repo_root / relative
+        for relative in paths
+        if relative.suffix.lower() == ".md"
+        and not any(part in SKIP_SCAN_DIRS for part in relative.parts)
+        and (repo_root / relative).is_file()
     )
 
 
@@ -109,12 +276,7 @@ def main() -> int:
     registry = json.loads((repo_root / "scripts" / "skill-registry.json").read_text(encoding="utf-8"))
     superpower_skills = set(registry["copied_official_superpowers"])
     codex_system_managed = registry.get("codex_system_managed_skills")
-    codex_local_only = registry.get("codex_local_only_skill_names")
-    skill_dirs = sorted(
-        skill_dir
-        for skill_dir in repo_root.iterdir()
-        if skill_dir.is_dir() and (skill_dir / "SKILL.md").exists()
-    )
+    skill_dirs = git_visible_skill_dirs(repo_root)
     skill_names = {skill_dir.name for skill_dir in skill_dirs}
 
     issues: list[str] = []
@@ -140,34 +302,13 @@ def main() -> int:
             + "."
         )
 
-    if not isinstance(codex_local_only, list) or not codex_local_only:
-        issues.append("scripts/skill-registry.json must define codex_local_only_skill_names.")
-        codex_local_only = []
-    elif codex_local_only != sorted(set(codex_local_only)):
-        issues.append("codex_local_only_skill_names must be unique and sorted.")
-    local_only_parent_overlap = sorted(set(codex_local_only) & skill_names)
-    if local_only_parent_overlap:
+    obsolete_blender_policy = {"codex_local_only_skill_names", "codex_local_only_skill_sets"} & set(registry)
+    if obsolete_blender_policy:
         issues.append(
-            "Codex-local-only skills must not exist in the parent catalog: "
-            + ", ".join(local_only_parent_overlap)
+            "scripts/skill-registry.json retains obsolete Codex-only policy keys: "
+            + ", ".join(sorted(obsolete_blender_policy))
             + "."
         )
-    local_sets = registry.get("codex_local_only_skill_sets", {})
-    blender_set = local_sets.get("blender_skills") if isinstance(local_sets, dict) else None
-    if not isinstance(blender_set, dict):
-        issues.append("codex_local_only_skill_sets.blender_skills must be defined.")
-    else:
-        expected = {
-            "checkout": "%USERPROFILE%/.codex/vendor/blender-skills",
-            "install_root": "%USERPROFILE%/.codex/skills",
-            "scope": "codex-only",
-            "never_promote_to_parent": True,
-            "never_sync_to_shared": True,
-            "never_sync_to_claude": True,
-        }
-        for key, value in expected.items():
-            if blender_set.get(key) != value:
-                issues.append(f"Blender Codex-local-only policy mismatch for {key}: {blender_set.get(key)!r}.")
 
     for skill_dir in skill_dirs:
         skill_path = skill_dir / "SKILL.md"
@@ -184,25 +325,16 @@ def main() -> int:
             )
         if "## Cross-Client Portability" not in body:
             issues.append(f"{skill_dir.name}: missing Cross-Client Portability section.")
-        if "## MCP Availability And Fallback" not in body:
-            issues.append(f"{skill_dir.name}: missing MCP Availability And Fallback section.")
         if "## Anti-Patterns" not in body:
             issues.append(f"{skill_dir.name}: missing Anti-Patterns section.")
         if "## Verification Protocol" not in body:
             issues.append(f"{skill_dir.name}: missing Verification Protocol section.")
         if "## Related Skills" not in body:
             issues.append(f"{skill_dir.name}: missing Related Skills section.")
-        if "Preferred MCP Server:" not in body:
-            issues.append(f"{skill_dir.name}: MCP section is missing the Preferred MCP Server line.")
-        if "Fallback prompt:" not in body:
-            issues.append(f"{skill_dir.name}: MCP section is missing the fallback prompt line.")
-        if metadata["name"] != skill_dir.name:
-            issues.append(f"{skill_dir.name}: frontmatter name '{metadata['name']}' does not match folder name.")
-        if not VALID_SKILL_NAME_RE.fullmatch(skill_dir.name):
-            issues.append(f"{skill_dir.name}: folder name must use lowercase hyphen-case.")
-        unknown_keys = sorted(set(metadata) - ALLOWED_FRONTMATTER_KEYS)
-        if unknown_keys:
-            issues.append(f"{skill_dir.name}: unsupported top-level frontmatter keys: {', '.join(unknown_keys)}.")
+        for mcp_issue in validate_mcp_section(body):
+            issues.append(f"{skill_dir.name}: {mcp_issue}.")
+        for field_issue in validate_frontmatter_fields(skill_dir.name, metadata):
+            issues.append(f"{skill_dir.name}: {field_issue}")
 
         changelog_path = skill_dir / "CHANGELOG.md"
         if changelog_path.exists():
