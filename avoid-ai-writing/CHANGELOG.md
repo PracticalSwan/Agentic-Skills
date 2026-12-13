@@ -2,6 +2,14 @@
 
 All notable changes to the `avoid-ai-writing` skill will be documented in this file.
 
+## [2026-12-14] - Upstream v3.42.0 Refresh
+
+### Changed
+
+- Refreshed the bundled word diff and regression cases from upstream v3.42.0. Rewrapped paragraph continuations no longer appear as edits, while indented code and broken link-reference definitions remain visible.
+- Documented structured JSON receipts and retained the catalog's source-fidelity limits. The catalog skill is now version 2.3.
+- Advanced the source pin to the immutable v3.42.0 release commit.
+
 ## [2026-12-14] - Detector And Verification Refresh
 
 ### Added

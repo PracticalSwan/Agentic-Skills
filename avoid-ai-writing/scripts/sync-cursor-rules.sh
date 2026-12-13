@@ -4,7 +4,7 @@
 # Run this after editing SKILL.md. CI fails if the copy is out of sync.
 #
 # The rule is a copy-out artifact: users curl it into their own project's
-# .cursor/rules/, where nothing else from this repo exists. Six spans in
+# .cursor/rules/, where nothing else from this repo exists. Eight spans in
 # SKILL.md point at files in this repo, so the generator rewrites them the
 # same way the claude-code-templates vendoring did (davila7/claude-code-templates#773):
 #   1. "this repo measures the ratios" -> passive form (no repo to measure)
@@ -13,6 +13,8 @@
 #   4. the --style config path (scripts/check-style.js, examples/) -> apply, unverified
 #   5. --style resolution by bare name out of examples/ -> a path only
 #   6. the automatic marks-pass paragraph -> the manual convention, stated once
+#   7. bundled detector/diff commands -> tool-neutral checks and manual fallback
+#   8. receipt command -> tool-neutral summary with the same privacy limits
 # Each rewrite is anchored on the exact upstream text and FAILS LOUDLY if the
 # anchor stops matching exactly once — so an upstream edit to one of those
 # spans breaks CI here instead of silently shipping a wrong Cursor rule.
@@ -25,7 +27,12 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 python_bin="$(command -v python3 || command -v python)"
 
-node "$repo_root/scripts/flatten-skill.js"
+node_bin="$(command -v node || command -v node.exe || true)"
+if [[ -z "$node_bin" ]]; then
+  printf '%s\n' "sync-cursor-rules: Node.js was not found (looked for node and node.exe)" >&2
+  exit 127
+fi
+"$node_bin" "$repo_root/scripts/flatten-skill.js"
 "$python_bin" - "$repo_root/SKILL.full.md" "$repo_root/cursor-rules/avoid-ai-writing.mdc" <<'PY'
 import io
 from pathlib import Path
@@ -54,8 +61,11 @@ end = text.index("\n---\n", 4) + len("\n---\n")
 fm, body = text[:end], text[end:]
 
 version_lines = [l for l in fm.splitlines() if l.startswith("version:")]
+if not version_lines:
+    # The catalog stores this field under metadata; upstream copies may keep it top-level.
+    version_lines = [l for l in fm.splitlines() if l.startswith("  version:")]
 if len(version_lines) != 1:
-    sys.exit("sync-cursor-rules: expected exactly one version: line in frontmatter")
+    sys.exit("sync-cursor-rules: expected one top-level or metadata version in frontmatter")
 version = version_lines[0].split(":", 1)[1].strip()
 
 # ── Portability rewrites (see header comment) ────────────────────────
@@ -79,9 +89,9 @@ body = replace_once(
 node detector/validate.js --residual-policy warn <original> <rewritten>
 ```
 
-This editorial policy keeps mechanical preservation errors blocking and reports residual pattern growth as a quality warning. Review each residual finding for applicability; a higher count alone does not establish content damage or authorize another edit. When the mechanical checks pass, report that no mechanical preservation errors were found, not that meaning was verified. Check facts, added or removed claims, quantities, uncertainty, and user-authorized changes separately. Rewording headings and stripping AI tracking parameters from URLs remain documented carve-outs.""",
+This editorial policy keeps mechanical preservation errors blocking and reports residual pattern growth as a quality warning. Review each residual finding for applicability; a higher count alone does not establish content damage or authorize another edit. It also warns about possible claim changes, such as a lost negation, hedge or approximation; check each against the source. When the mechanical checks pass, report that no mechanical preservation errors were found, not that meaning was verified. Check facts, added or removed claims, quantities, uncertainty, and user-authorized changes separately. Rewording headings and stripping AI tracking parameters from URLs remain documented carve-outs.""",
     """**3. Preservation check**
-Compare protected content and structure against the source. Review residual pattern findings for applicability; a higher count alone does not establish content damage or authorize another edit. Check facts, added or removed claims, quantities, uncertainty, and user-authorized changes separately. This standalone rule has no bundled validator: report the assessment as model-only and do not claim mechanical checks ran. Rewording headings and stripping AI tracking parameters from URLs remain documented carve-outs.""",
+Compare protected content and structure against the source. Review residual pattern findings for applicability; a higher count alone does not establish content damage or authorize another edit. Check possible changes to claims, quantities, uncertainty, and user-authorized spans against the source. This standalone rule has no bundled validator: report the assessment as model-only and do not claim mechanical checks ran. Rewording headings and stripping AI tracking parameters from URLs remain documented carve-outs.""",
     "span 3 (validate.js mechanical check)",
 )
 body = replace_once(
@@ -95,6 +105,20 @@ body = replace_once(
     """**Resolving `--style <arg>`.** A path, or a bare name matching `examples/<name>.json`, loads that config (apply and verify); anything else is the named-guide fallback above.""",
     """**Resolving `--style <arg>`.** A path to a JSON config loads it, and you apply it as written; anything else is the named-guide fallback above.""",
     "span 5 (--style resolution)",
+)
+
+body = replace_once(
+    body,
+    """**Bundled detector and diff (rewrite, detect, edit).** When Node runs and the installed skill has `bin/avoid-ai-writing.js`, run `node bin/avoid-ai-writing.js --context <mode> --source-mode <plain|rendered-markdown> <input>` from that directory before the audit, taking `--context` from the [detector mode mapping](https://github.com/conorbronsdon/avoid-ai-writing/blob/main/references/patterns.md#detector-mode-mapping) and `rendered-markdown` for Markdown input; save pasted text to a scratch file first. Use `--destination literal-newlines` only when the target surface displays single newlines literally. Treat detector hits as candidates under the editing contract. Use counts for rate- and density-based rules, but count by hand whenever a needed metric is not reported. In rewrite and edit modes, once Final rewrite or the edited file is ready, run `node scripts/diff-spans.js <original> <final>` and write Changes or Edits made from its hunks, naming the rule behind each. A planned edit with no hunk, or a hunk with no rule, is a verification failure. If the detector or diff command is missing or exits nonzero, use the model-only fallback and label it clearly.""",
+    """**Bundled detector and diff (rewrite, detect, edit).** If the installed copy includes a runnable detector, use it before the audit with the applicable context and source mode. Use destination-aware checks only when the target renders single newlines literally. Treat hits as candidates. Count by hand when a required metric is absent. In rewrite and edit modes, compare each final changed span with the source and name the finding or requested transformation it serves. A planned change with no changed span or an unexplained changed span fails verification. If a bundled detector or diff is unavailable, use the manual workflow and label results model-only.""",
+    "span 7 (bundled detector and diff)",
+)
+
+body = replace_once(
+    body,
+    """**Optional edit receipt.** For a read-only change summary and mechanical check, run `node scripts/edit-receipt.js <original> <final>` after a rewrite. Add `--json` when structured output is requested. The receipt recomputes the diff and preservation check; it does not decide whether an edit is justified or establish semantic fidelity. Add `--notes <file>` only when an annotated receipt is requested, with one source-grounded reason per hunk and any intentionally retained findings. The receipt includes text excerpts, so keep its inputs and notes private and use the host's approved scratch and cleanup workflow.""",
+    """**Optional edit receipt.** Use a bundled receipt when available for a read-only change summary and mechanical check; use structured JSON when requested and supported. It does not decide whether an edit is justified or establish semantic fidelity. When no receipt tool is available, provide a manual summary and label its checks model-only. Receipts can contain text excerpts, so keep inputs and notes private and use the host's approved scratch and cleanup workflow.""",
+    "span 8 (edit receipt)",
 )
 
 body = replace_once(

@@ -14,7 +14,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | Source | Repository | Revision | Status |
 |--------|------------|----------|--------|
 | `anthropic_skills` | `https://github.com/anthropics/skills` | `c82f95bc9d46711013adb11f692bcd915f559ce0` | pinned |
-| `avoid_ai_writing` | `https://github.com/conorbronsdon/avoid-ai-writing` | `4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44` | pinned |
+| `avoid_ai_writing` | `https://github.com/conorbronsdon/avoid-ai-writing` | `1ae1baaeae5bb53f097d2831562f8612bda01bd8` | pinned |
 | `awesome_claude_skills` | `https://github.com/travisvn/awesome-claude-skills` | `1da55aa810f206d3fe2005e7e3989b15a275d942` | pinned |
 | `awesome_codex_skills` | `https://github.com/composio-community/awesome-codex-skills` | `0930e1373789d2eda449039f7ac154b33031de89` | pinned |
 | `awesome_copilot` | `https://github.com/github/awesome-copilot` | `8ecd5b17f02fe5fbebf35eccd1867265eded811f` | pinned |
@@ -53,15 +53,15 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `accessibility` | `https://github.com/addyosmani/web-quality-skills` | `afa8da942115f2961fdbfa80807ea0b232ff6c00` | pinned | `skills/accessibility` |
 | `agent-skillguard` | `local-snapshot://catalog` | catalog snapshot | snapshot | `agent-skillguard` |
 | `agentic-eval` | `https://github.com/github/awesome-copilot` | `8ecd5b17f02fe5fbebf35eccd1867265eded811f` | pinned | `skills/agentic-eval` |
-| `ai-writing-detector` | `https://github.com/conorbronsdon/avoid-ai-writing` | `4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44` | pinned | `skills/ai-writing-detector` |
+| `ai-writing-detector` | `https://github.com/conorbronsdon/avoid-ai-writing` | `1ae1baaeae5bb53f097d2831562f8612bda01bd8` | pinned | `skills/ai-writing-detector` |
 | `analog-found-footage-horror` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/analog-found-footage-horror` |
 | `animation` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/animation` |
 | `anime-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/anime-style` |
 | `apocalypse-worlds` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/apocalypse-worlds` |
 | `archviz` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/archviz` |
 | `asset-optimization` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/asset-optimization` |
-| `avoid-ai-writing` | `https://github.com/conorbronsdon/avoid-ai-writing` | `4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44` | pinned | `.` |
-| `avoid-ai-writing-router` | `https://github.com/conorbronsdon/avoid-ai-writing` | `4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44` | pinned | `skills/avoid-ai-writing-router` |
+| `avoid-ai-writing` | `https://github.com/conorbronsdon/avoid-ai-writing` | `1ae1baaeae5bb53f097d2831562f8612bda01bd8` | pinned | `.` |
+| `avoid-ai-writing-router` | `https://github.com/conorbronsdon/avoid-ai-writing` | `1ae1baaeae5bb53f097d2831562f8612bda01bd8` | pinned | `skills/avoid-ai-writing-router` |
 | `best-practices` | `https://github.com/addyosmani/web-quality-skills` | `afa8da942115f2961fdbfa80807ea0b232ff6c00` | pinned | `skills/best-practices` |
 | `biome-worlds` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/biome-worlds` |
 | `blender-director` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/blender-director` |
@@ -111,7 +111,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `environment-artist` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/environment-artist` |
 | `experimental-design` | `https://github.com/K-Dense-AI/scientific-agent-skills` | `2d2065fb4520fa3f3f2bcf61cff26ec8b7eba4b5` | pinned | `skills/experimental-design` |
 | `export-pipeline` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/export-pipeline` |
-| `false-positive-reviewer` | `https://github.com/conorbronsdon/avoid-ai-writing` | `4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44` | pinned | `skills/false-positive-reviewer` |
+| `false-positive-reviewer` | `https://github.com/conorbronsdon/avoid-ai-writing` | `1ae1baaeae5bb53f097d2831562f8612bda01bd8` | pinned | `skills/false-positive-reviewer` |
 | `fantasy-worlds` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/fantasy-worlds` |
 | `figma` | `https://github.com/openai/skills` | `49f948faa9258a0c61caceaf225e179651397431` | snapshot | `skills/.curated/figma` |
 | `figma-code-connect` | `https://github.com/figma/mcp-server-guide` | `68e6bc05f47ab860cb320d422a264e9a119f7c81` | pinned | `skills/figma-code-connect` |
@@ -127,7 +127,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `figma-use-figjam` | `https://github.com/figma/mcp-server-guide` | `68e6bc05f47ab860cb320d422a264e9a119f7c81` | pinned | `skills/figma-use-figjam` |
 | `figma-use-motion` | `https://github.com/figma/mcp-server-guide` | `68e6bc05f47ab860cb320d422a264e9a119f7c81` | pinned | `skills/figma-use-motion` |
 | `figma-use-slides` | `https://github.com/figma/mcp-server-guide` | `68e6bc05f47ab860cb320d422a264e9a119f7c81` | pinned | `skills/figma-use-slides` |
-| `file-edit-in-place` | `https://github.com/conorbronsdon/avoid-ai-writing` | `4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44` | pinned | `skills/file-edit-in-place` |
+| `file-edit-in-place` | `https://github.com/conorbronsdon/avoid-ai-writing` | `1ae1baaeae5bb53f097d2831562f8612bda01bd8` | pinned | `skills/file-edit-in-place` |
 | `final-assignment-citation-review` | `local-snapshot://catalog` | catalog snapshot | snapshot | `final-assignment-citation-review` |
 | `folk-horror-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/folk-horror-style` |
 | `frontend-design` | `https://github.com/openai/skills` | `30444aed500c00c85294d12074f6e3ee794f808a` | snapshot | `skills/.curated/frontend-skill` |
@@ -240,7 +240,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `playwright-trace` | `https://github.com/microsoft/playwright` | `dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a` | pinned | `packages/playwright-core/src/tools/skills/playwright-trace` |
 | `plugin-creator` | `local-snapshot://catalog` | catalog snapshot | snapshot | `plugin-creator` |
 | `pptx` | `https://github.com/anthropics/skills` | `c82f95bc9d46711013adb11f692bcd915f559ce0` | pinned | `skills/pptx` |
-| `preservation-verifier` | `https://github.com/conorbronsdon/avoid-ai-writing` | `4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44` | pinned | `skills/preservation-verifier` |
+| `preservation-verifier` | `https://github.com/conorbronsdon/avoid-ai-writing` | `1ae1baaeae5bb53f097d2831562f8612bda01bd8` | pinned | `skills/preservation-verifier` |
 | `procedural-modeling` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/procedural-modeling` |
 | `prop-artist` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/prop-artist` |
 | `prototype` | `https://github.com/mattpocock/skills` | `8497ce434abe59d36dc159ef47d46b4f84912c4f` | pinned | `skills/engineering/prototype` |
@@ -323,7 +323,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `vercel-optimize` | `https://github.com/vercel-labs/agent-skills` | `18e8440f8e9eebe072fe1617bf19af957e942a97` | pinned | `skills/vercel-optimize` |
 | `vfx-fx` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/vfx-fx` |
 | `visual-console-eras` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/visual-console-eras` |
-| `voice-preserving-rewriter` | `https://github.com/conorbronsdon/avoid-ai-writing` | `4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44` | pinned | `skills/voice-preserving-rewriter` |
+| `voice-preserving-rewriter` | `https://github.com/conorbronsdon/avoid-ai-writing` | `1ae1baaeae5bb53f097d2831562f8612bda01bd8` | pinned | `skills/voice-preserving-rewriter` |
 | `voxel-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/voxel-style` |
 | `web-design-guidelines` | `https://github.com/vercel-labs/agent-skills` | `18e8440f8e9eebe072fe1617bf19af957e942a97` | pinned | `skills/web-design-guidelines` |
 | `web-dev-explainer` | `local-snapshot://catalog` | catalog snapshot | snapshot | `web-dev-explainer` |

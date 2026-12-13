@@ -186,16 +186,131 @@ function itemContentColumn(line) {
   return content;
 }
 
+// Reference labels can wrap and can start inside list items. Mark the actual
+// definition, leaving any following paragraph free to wrap without a blank.
+function markDefinitions(text, blocks) {
+  if (!text.includes(']:')) return;
+  const label = /^ {0,3}(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?\[(?:\\.|[^\[\]\\]){1,999}\]:[ \t]*/gm;
+  function lineEnd(at) {
+    const nl = text.indexOf('\n', at);
+    return nl < 0 ? text.length : nl;
+  }
+  for (const m of text.matchAll(label)) {
+    if (blocks[m.index] || /\n[ \t]*\n/.test(m[0])) continue;
+    let at = m.index + m[0].length;
+    if (text[at] === '\n') at++;
+    let end = lineEnd(at);
+    const dest = text.slice(at, end).trim();
+    const title = /^(?:<[^>]*>|\S+)[ \t]+(["'(].*)$/.exec(dest);
+    let rest = title ? title[1] : '';
+    if (!rest && dest && end < text.length) {
+      const next = lineEnd(end + 1);
+      const line = text.slice(end + 1, next).trim();
+      if (/^["'(]/.test(line)) {
+        rest = line;
+        end = next;
+      }
+    }
+    if (rest) {
+      const closer = rest[0] === '(' ? ')' : rest[0];
+      while (end < text.length && !(rest.length > 1 && rest.endsWith(closer))) {
+        const next = lineEnd(end + 1);
+        const line = text.slice(end + 1, next).trim();
+        if (!line) break;
+        rest = ' ' + line;
+        end = next;
+      }
+    }
+    blocks.fill(1, m.index, end + 1);
+  }
+}
+
+// Preserve literal spacing across newlines inside equal-width backtick runs.
+// Index the next matching delimiter so unmatched openers never rescan a file.
+function markCodeBreaks(text, blocks) {
+  if (!text.includes('`')) return;
+  const runs = [...text.matchAll(/`+|\n[ \t]*\n/g)];
+  const next = new Map();
+  const pairs = new Map();
+  for (let i = runs.length - 1; i >= 0; i--) {
+    const { index, 0: run } = runs[i];
+    if (blocks[index] || run[0] === '\n') {
+      next.clear();
+      continue;
+    }
+    if (next.has(run.length)) pairs.set(i, next.get(run.length));
+    next.set(run.length, i);
+  }
+  for (let i = 0; i < runs.length; i++) {
+    if (!pairs.has(i)) continue;
+    let slashes = 0;
+    for (let j = runs[i].index - 1; j >= 0 && text[j] === '\\'; j--) slashes++;
+    if (slashes % 2) continue;
+    const end = pairs.get(i);
+    for (let j = runs[i].index; j < runs[end].index; j++) {
+      if (text[j] === '\n') blocks[j] = 1;
+    }
+    i = end;
+  }
+}
+
+/**
+ * True when the line at `lineStart` is paragraph text: not blank, not the
+ * start of a block, and outside frontmatter, fences, quotes, tables and HTML
+ * blocks. A link reference definition is not paragraph text either, nor any
+ * line of its title or destination (see markDefinitions), since joining the
+ * next line onto it can break the definition. A line indented 4 or
+ * more columns is paragraph text only when it continues one, since indented
+ * code cannot interrupt a paragraph: the line above must be paragraph text, or
+ * a list item's first line, indented less than 4 columns, whose text starts
+ * less than 4 columns to its left. A line of an indented code block never
+ * qualifies, because a blank line or another block comes before the block.
+ * `memo` caches answers by line start.
+ */
+function isParagraphLine(text, lineStart, blocks, memo) {
+  // Lines indented 4 or more columns whose answer is the one for the line above.
+  const pending = [];
+  let at = lineStart;
+  let prose;
+  for (;;) {
+    if (memo.has(at)) {
+      prose = memo.get(at);
+      break;
+    }
+    const end = text.indexOf('\n', at);
+    const line = text.slice(at, end === -1 ? text.length : end);
+    if (line.trim() === '' || blocks[at] || BLOCK_LINE.test(line)) prose = false;
+    else if (indentWidth(line) < 4) prose = true;
+    else if (at === 0) prose = false;
+    else {
+      const prevStart = at === 1 ? 0 : text.lastIndexOf('\n', at - 2) + 1;
+      const prevLine = text.slice(prevStart, at - 1);
+      const itemColumn = !blocks[prevStart] && indentWidth(prevLine) < 4 ? itemContentColumn(prevLine) : -1;
+      if (itemColumn !== -1) prose = indentWidth(line) < itemColumn + 4;
+      else {
+        pending.push(at);
+        at = prevStart;
+        continue;
+      }
+    }
+    memo.set(at, prose);
+    break;
+  }
+  for (const line of pending) memo.set(line, prose);
+  return prose;
+}
+
 /**
  * True for the one kind of whitespace that does not matter: a soft line
- * break between two plain prose lines, with at most one trailing space, where
- * neither line starts a block, the next line is indented less than 4 columns,
- * and the break is outside frontmatter, fences, quotes and tables. Markdown
- * renders it as a space, so a rewrap compares equal. The break after a list
+ * break after a line of paragraph text (see isParagraphLine), with at most one
+ * trailing space, where the next line does not start a block and the break is
+ * outside frontmatter, fences, quotes and tables. Markdown renders it as a
+ * space, so a rewrap compares equal. The next line may be indented any amount,
+ * because indented code cannot interrupt a paragraph. The break after a list
  * item's first line counts too, when the item's text is a paragraph and the
  * next line is indented less than 4 columns past where that text starts.
  */
-function isSoftBreak(text, start, gap, blocks) {
+function isSoftBreak(text, start, gap, blocks, memo) {
   const nl = gap.indexOf('\n');
   if (nl === -1 || gap.indexOf('\n', nl + 1) !== -1) return false;
   if (!/^ ?$/.test(gap.slice(0, nl))) return false;
@@ -207,10 +322,12 @@ function isSoftBreak(text, start, gap, blocks) {
   if (endsWithHardBreak(prevLine)) return false;
   const nextEnd = text.indexOf('\n', at + 1);
   const nextLine = text.slice(at + 1, nextEnd === -1 ? text.length : nextEnd);
-  if (indentWidth(prevLine) >= 4 || BLOCK_LINE.test(nextLine)) return false;
-  const itemColumn = itemContentColumn(prevLine);
+  if (BLOCK_LINE.test(nextLine)) return false;
+  const itemColumn = indentWidth(prevLine) < 4 ? itemContentColumn(prevLine) : -1;
   if (itemColumn !== -1) return indentWidth(nextLine) < itemColumn + 4;
-  return indentWidth(nextLine) < 4 && !BLOCK_LINE.test(prevLine);
+  if (indentWidth(prevLine) < 4 && indentWidth(nextLine) < 4) return !BLOCK_LINE.test(prevLine);
+  // A line indented 4 or more columns: the break is soft only after paragraph text.
+  return isParagraphLine(text, at - prevLine.length, blocks, memo);
 }
 
 const QUOTE_PREFIX = /^[ \t]*(?:>[ \t]?)+/;
@@ -440,13 +557,16 @@ function tokenize(text, regions, pieces, keepSpaces) {
   // blocks[i] is 1 when offset i is inside frontmatter, a fence, a quote or a table.
   const blocks = new Uint8Array(text.length);
   for (const r of regions) if (BLOCK_REGIONS.has(r.kind)) blocks.fill(1, r.start, r.end);
+  markDefinitions(text, blocks);
+  markCodeBreaks(text, blocks);
+  const paragraphLines = new Map();
   const tokens = [];
   for (let w = 0; w < words.length; w += 1) {
     const start = w > 0 ? words[w - 1].end : 0;
     const end = words[w].start;
     const gap = text.slice(start, end);
     const soft = w > 0 &&
-      (isQuoteSoftBreak(start, gap, quote.softBreaks) || isSoftBreak(text, start, gap, blocks));
+      (isQuoteSoftBreak(start, gap, quote.softBreaks) || isSoftBreak(text, start, gap, blocks, paragraphLines));
     // At a character boundary, adjacency and a single space would
     // otherwise have identical tokens. Keep a prose wrap equal to a space.
     if (keepSpaces && (gap === ' ' || soft)) {
