@@ -10,6 +10,9 @@ const SUITES = [
   'detector/patterns.test.js',
   'detector/categories.test.js',
   'detector/validate.test.js',
+  'scripts/diff-spans.test.js',
+  'scripts/edit-receipt.test.js',
+  'scripts/test-scratch.test.js',
   'scripts/corpus.test.js',
   'scripts/check-style.test.js',
   'scripts/normalize-quotes.test.js',
@@ -19,6 +22,8 @@ const SUITES = [
   'scripts/self-scan.test.js',
   'scripts/self-scan-diagnostics.test.js',
   'bin/avoid-ai-writing.test.js',
+  'bin/avoid-ai-writing-gate.test.js',
+  '../ai-writing-detector/scripts/detect.test.js',
   'scripts/fp-measure-cli.test.js',
 ];
 

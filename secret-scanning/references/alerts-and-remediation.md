@@ -134,20 +134,7 @@ Depends on what the service provider shares:
 
 ### Removing Secrets from Git History
 
-If needed, use `git filter-repo` (recommended) or `BFG Repo-Cleaner`:
-
-```bash
-# Install git-filter-repo
-pip install git-filter-repo
-
-# Remove a specific file from all history
-git filter-repo --path secrets.env --invert-paths
-
-# Force push the cleaned history
-git push --force --all
-```
-
-> **Note:** Rewriting history is disruptive — it invalidates existing clones and PRs. Only do this when absolutely necessary and after rotating the credential.
+History rewriting can disrupt every clone, branch, and pull request. After rotating the credential, coordinate with the repository owner and security team to decide whether a full history purge is necessary. Use a reviewed, repository-specific `git filter-repo` plan only with explicit authorization, a recovery plan, and coordinated instructions for collaborators. Do not run history-rewriting commands or force-push as generic cleanup guidance.
 
 ### Dismissing Alerts
 

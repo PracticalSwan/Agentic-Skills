@@ -406,10 +406,12 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - Distinct from **Notability name-dropping**: that flags piling on *specific* prestigious names to borrow their weight; this is the inverse move — the authority is deliberately *unnamed*, which is both harder to check and easier to invent. A passage can run both at once (a vague authority plus a superlative); judge each on its own terms. Raised in #39.
 
 ### Superficial -ing analyses
+- A comma plus a trailing participle and an abstract significance noun (for example, "highlighting its commitment") can receive a low-priority review flag. Keep literal actions and source-supported consequences; the flag has no authorship weight and does not prove the gloss is empty.
 - Strings of present participles used as pseudo-analysis: "symbolizing the region's commitment to progress, reflecting decades of investment, and showcasing a new era of collaboration." These say nothing. Replace them with facts already supplied, or cut them.
 - The same move shows up without the -ing: declarative "meaning-telling" that glosses a mundane subject as if it were profound — "this represents a broader shift," "the decision symbolizes a commitment to excellence," "it speaks to a larger trend in the industry." Use a specific consequence only when the source supplies it; otherwise cut the unsupported gloss. Adapted from `Aboudjem/humanizer-skill` P40.
 
 ### Promotional language
+- "Without sacrificing quality" or "without compromising security" can be a vague tradeoff promise. Review only the narrow abstract-quality form; preserve concrete objects (such as a security deposit), supported claims, and named mechanisms. This detector prompt carries no authorship weight.
 - Tourism-brochure prose such as "nestled within the breathtaking foothills," "a vibrant hub of innovation," or "a thriving ecosystem" adds promotional color without a concrete claim. Use a plain description grounded in the source, such as an existing location or startup count. If the source supplies no concrete replacement, cut the promotional modifier rather than inventing one.
 
 ### Formulaic challenges
@@ -541,6 +543,7 @@ These slot-fill constructions signal that a sentence was generated, not written.
 - **Flag a gap:** If the source leaves a challenge or assessment vague after cleanup, preserve the claim and briefly identify its missing scope in the report. Do not silently certify it as resolved, name a challenge, or choose a preferred side unless the source supplies it. A bounded wording edit can still be delivered without waiting for an answer.
 
 ### Invented contrast-pair mirroring
+- A short "less X and more Y" comparison may also be flagged as a style prompt when both halves use the same preposition. Keep a real distinction, including a concrete difference that follows it; the detector has zero authorship weight and leaves the comparison to context.
 - An AI-specific form of forced symmetry: one half of a contrast pair is a legitimate term of art, and the other is the AI inventing its mirror to balance the sentence. "False precision rather than genuine accuracy" — "false precision" is a real statistical term; "genuine accuracy" is a phantom counterpart generated for parallelism. The asymmetry is invisible unless you know which half is real. The same pattern can produce pairs like "real data rather than theoretical models" (both real) or "practical results rather than abstract speculation" (both real), but the AI-specific tell is when one term is borrowed from the domain and the other is entirely fabricated.
 - **Fix:** if you need a contrast, reach for an actual opposite. If no real opposite exists, drop the contrast structure and state the positive claim directly. "May create a misleadingly exact number rather than a more accurate one" — the contrast works because both halves are real descriptions.
 
@@ -697,7 +700,7 @@ These aren't individual word or phrase problems — they're patterns in how the 
 Structural regularity can matter more than a vocabulary swap. Consistent sentence construction, uniform pacing, and symmetrical phrasing are worth reviewing across a passage, but regularity alone does not authorize a rewrite or establish authorship.
 
 - **Sentence length uniformity**: Review a run of similarly shaped sentences when the rhythm sounds accidental or obscures emphasis. Vary it by clarifying the source, not by imposing word-count bands, adding questions, or chopping sentences into fragments.
-- **Paragraph length uniformity**: Review repeated same-size paragraphs when their boundaries do not follow the argument. Keep a regular structure when the genre or content calls for it; do not create one-sentence paragraphs merely for variation.
+- **Paragraph shape uniformity**: Review repeated paragraph length or internal shape when the boundaries do not follow the argument. Preserve recurring formats that aid lookup, comparison, instructions, or a deliberate refrain; do not create one-sentence paragraphs merely for variation.
 - **Vocabulary repetition vs. synonym cycling**: Review both mechanical repetition of the same word and conspicuous cycling through synonyms. Repeat when the word is right and vary when it's natural — there's no formula.
 - **Read-aloud test**: If the text sounds like it could be read by a text-to-speech engine without sounding weird, it's probably too uniform. This is a reading heuristic, not a measurement.
 - **Speaker and stance**: Preserve first person, opinions, preferences, and reactions when the source contains them. Their absence is not a finding by itself. An explicit voice transformation may recast an existing stance, but never invent a speaker experience or opinion.

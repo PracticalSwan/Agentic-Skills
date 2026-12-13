@@ -39,47 +39,23 @@ When push protection blocks a push, the error message includes:
 
 ### Remove Secret from Latest Commit
 
-```bash
-# Edit the file to remove the secret
-# Amend the commit
-git commit --amend --all
-
-# Push again
-git push
-```
+Remove or rotate the credential first. Preserve unrelated staged and unstaged changes, then stage only affected paths or hunks with `git add -- <path>` or `git add -p -- <path>`. Inspect the staged paths locally without exposing the old secret. Amend with `git commit --amend` only when the commit is unpublished and repository policy permits rewriting it. Avoid `git commit --amend --all`, which stages all tracked changes. Push normally; if it is rejected, coordinate with the repository owner instead of force-pushing.
 
 ### Remove Secret from Earlier Commits
 
-```bash
-# 1. Review the push error for all commits containing the secret
-# 2. Find the earliest commit with the secret
-git log
-
-# 3. Interactive rebase before that commit
-git rebase -i <EARLIEST-COMMIT>~1
-
-# 4. Change 'pick' to 'edit' for the offending commit(s)
-# 5. Remove the secret from the file
-# 6. Stage and amend
-git add .
-git commit --amend
-
-# 7. Continue rebase
-git rebase --continue
-
-# 8. Push
-git push
-```
+Interactive rebase rewrites history. Use it only for an unpublished, unshared branch when the user or repository maintainer explicitly authorizes the rewrite. Identify every affected commit, edit each one, stage only the exact affected paths or hunks, amend, and continue the rebase. Do not use `git add .`; it may stage unrelated files. If the branch is shared or published, stop and coordinate with the repository owner and security team. Do not force-push as a generic remediation step.
 
 ### Bypass Push Protection
 
-1. Visit the URL from the error message (must be the same user who pushed)
-2. Select a reason:
+1. Visit the URL from the error message as the same user who pushed.
+2. Select a truthful reason only when policy allows a bypass:
    - **It's used in tests** → creates a closed alert (resolved as "used in tests")
    - **It's a false positive** → creates a closed alert (resolved as "false positive")
    - **I'll fix it later** → creates an open alert
-3. Click **Allow me to push this secret**
-4. Re-push within **3 hours** (after that, repeat the bypass process)
+3. Click **Allow me to push this secret** only when authorized.
+4. Re-push within **3 hours**; after that, repeat the approval process.
+
+Do not bypass a real credential to avoid remediation. Rotate it and remove it from all affected commits first. A bypass is recorded and does not revoke the credential.
 
 > A bypass reason is required when the repo has secret scanning enabled. For public repos with only user push protection (no repo push protection), no reason is needed and no alert is generated.
 

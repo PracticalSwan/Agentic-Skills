@@ -17,6 +17,7 @@ Options:
   --threshold <count>                     Maximum findings per file (default: 6)
   --context <general|technical|marketing|personal>  Detector context (default: technical)
   --source-mode <plain|rendered-markdown>  Source mode (default: rendered-markdown)
+  --destination <literal-newlines>         Check literal-newline wraps; findings count toward threshold
   --json                                   Emit machine-readable JSON on stdout
   -h, --help                               Show this help
 
@@ -27,9 +28,10 @@ Examples:
 
 const CONTEXTS = AIDetector.CONTEXT_MODES;
 const SOURCE_MODES = AIDetector.SOURCE_MODES;
+const DESTINATIONS = AIDetector.DESTINATIONS;
 
 function parseArgs(argv) {
-  const options = { help: false, json: false, glob: null, threshold: 6, context: "technical", sourceMode: "rendered-markdown", files: [] };
+  const options = { help: false, json: false, glob: null, threshold: 6, context: "technical", sourceMode: "rendered-markdown", destination: null, files: [] };
   let endOfOptions = false;
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -37,7 +39,7 @@ function parseArgs(argv) {
     if (arg === "--") { endOfOptions = true; continue; }
     if (arg === "-h" || arg === "--help") { options.help = true; continue; }
     if (arg === "--json") { options.json = true; continue; }
-    if (["--glob", "--threshold", "--context", "--source-mode"].includes(arg)) {
+    if (["--glob", "--threshold", "--context", "--source-mode", "--destination"].includes(arg)) {
       const value = argv[i + 1];
       if (value === undefined) return { error: `${arg} requires a value` };
       i += 1;
@@ -55,6 +57,10 @@ function parseArgs(argv) {
       if (arg === "--source-mode") {
         if (!SOURCE_MODES.includes(value)) return { error: `invalid --source-mode value: ${value}` };
         options.sourceMode = value;
+      }
+      if (arg === "--destination") {
+        if (!DESTINATIONS.includes(value)) return { error: `invalid --destination value: ${value}` };
+        options.destination = value;
       }
       continue;
     }
@@ -107,6 +113,7 @@ function main(argv) {
         failedFiles: 0,
         files: []
       };
+      if (parsed.destination !== null) emptyPayload.destination = parsed.destination;
       process.stdout.write(JSON.stringify(emptyPayload, null, 2) + "\n");
       return 0;
     }
@@ -120,7 +127,9 @@ function main(argv) {
   for (const file of files) {
     const input = readUtf8(file);
     if (input.error) { process.stderr.write(`avoid-ai-writing-gate: ${input.error}\n`); return 2; }
-    const result = AIDetector.analyzeText(input.text, { contextMode: parsed.context, sourceMode: parsed.sourceMode });
+    const detectorOptions = { contextMode: parsed.context, sourceMode: parsed.sourceMode };
+    if (parsed.destination !== null) detectorOptions.destination = parsed.destination;
+    const result = AIDetector.analyzeText(input.text, detectorOptions);
     if (result.tooLong) {
       const wordCount = result.stats?.wordCount;
       const detail = Number.isFinite(wordCount) ? ` (${wordCount} words)` : "";
@@ -160,6 +169,7 @@ function main(argv) {
       threshold: parsed.threshold,
       context: parsed.context,
       sourceMode: parsed.sourceMode,
+      ...(parsed.destination === null ? {} : { destination: parsed.destination }),
       pass: !failed,
       totalFindings,
       failedFiles,

@@ -168,11 +168,17 @@ work in progress
 
 ### Commit Workflow
 ```bash
-# Stage changes
-git add .
+# Check existing work, then stage only reviewed task files.
+git status --short
+git add -- src/file1.ts tests/file2.ts
 
 # Interactive staging (optional)
 git add -i
+
+# Confirm only intended paths are staged, then review their content.
+git diff --cached --check
+git diff --cached --name-only
+git diff --cached
 
 # Commit with good message
 git commit -m "feat(auth): implement OAuth2 login"

@@ -8,6 +8,22 @@ const path = require("path");
 
 const CLI = path.join(__dirname, "avoid-ai-writing-gate.js");
 const FLAGGED = "In today's fast-paced world, it is important to note that this is a testament to innovation.";
+const HARD_WRAP_PROSE = "The release pipeline now caches dependencies across every runner, so a cold build finishes in under four minutes on the smallest instance size. We measured the change over two weeks of merged pull requests and saw no regression in flaky-test rates, which was the risk we cared about most when we approved the rollout. The team will keep the cache warm by scheduling a nightly priming job that walks the lockfile and pre-fetches every pinned artifact before the first developer pushes a commit. Once that job has run for a full month we will decide whether the savings justify keeping the larger runner pool in production.";
+
+function wrapAt(text, width) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.join("\n");
+}
 
 function run(args, cwd) {
   return spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", cwd });
@@ -16,6 +32,8 @@ function run(args, cwd) {
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "aaw-gate-"));
 const flagged = path.join(tmp, "flagged.md");
 fs.writeFileSync(flagged, FLAGGED, "utf8");
+const wrapped = path.join(tmp, "wrapped.md");
+fs.writeFileSync(wrapped, wrapAt(HARD_WRAP_PROSE, 66), "utf8");
 
 const strict = run(["--threshold", "0", flagged]);
 assert.strictEqual(strict.status, 1, strict.stderr);
@@ -29,6 +47,15 @@ const help = run(["--help"]);
 assert.strictEqual(help.status, 0);
 assert.match(help.stdout, /never uses the composite 0-100 score/);
 assert.match(help.stdout, /default: 6/);
+assert.match(help.stdout, /--destination <literal-newlines>/);
+
+const wrappedDefaultGate = run(["--threshold", "0", wrapped]);
+assert.strictEqual(wrappedDefaultGate.status, 0, wrappedDefaultGate.stderr);
+assert.match(wrappedDefaultGate.stdout, /^PASS /m);
+const wrappedDestinationGate = run(["--threshold", "0", "--destination", "literal-newlines", wrapped]);
+assert.strictEqual(wrappedDestinationGate.status, 1, wrappedDestinationGate.stderr);
+assert.match(wrappedDestinationGate.stdout, /hard-wrap-artifact/,
+  "the explicit layout finding participates in the gate's finding-count threshold");
 
 const clean = path.join(tmp, "clean.md");
 fs.writeFileSync(clean, "The deploy finished after the migration. The team checked logs, verified the database, and closed the incident.", "utf8");
@@ -47,6 +74,16 @@ assert.match(unsafeThreshold.stderr, /invalid --threshold/);
 const infinityThreshold = run(["--threshold", "1".repeat(400), flagged]);
 assert.strictEqual(infinityThreshold.status, 2);
 assert.match(infinityThreshold.stderr, /invalid --threshold/);
+
+for (const args of [
+  ["--destination"],
+  ["--destination", "unknown", wrapped],
+]) {
+  const invalidDestination = run(args);
+  assert.strictEqual(invalidDestination.status, 2);
+  assert.match(invalidDestination.stderr, /destination/);
+  assert.doesNotMatch(invalidDestination.stdout, /^PASS /m);
+}
 
 const noInput = run([]);
 assert.strictEqual(noInput.status, 2);
@@ -180,6 +217,30 @@ assert.strictEqual(emptyData.totalFindings, 0);
 assert.strictEqual(emptyData.failedFiles, 0);
 assert.deepStrictEqual(emptyData.files, []);
 
+const jsonDestinationEmpty = run(["--glob", "nonexistent/**/*.md", "--json", "--destination", "literal-newlines"], gitRepo);
+assert.strictEqual(jsonDestinationEmpty.status, 0, jsonDestinationEmpty.stderr);
+assert.strictEqual(JSON.parse(jsonDestinationEmpty.stdout).destination, "literal-newlines");
+assert.strictEqual(JSON.parse(jsonDestinationEmpty.stdout).totalFindings, 0);
+
+const jsonDestination = run(["--json", "--threshold", "0", "--destination", "literal-newlines", wrapped]);
+assert.strictEqual(jsonDestination.status, 1, jsonDestination.stderr);
+const destinationData = JSON.parse(jsonDestination.stdout);
+assert.strictEqual(destinationData.destination, "literal-newlines");
+assert.strictEqual(destinationData.totalFindings, 1);
+assert.deepStrictEqual(destinationData.files[0].types, ["hard-wrap-artifact"]);
+assert.strictEqual(destinationData.files[0].pass, false);
+
+const jsonDestinationErrors = [
+  [["--json", "--destination", "unknown", clean], /invalid --destination/],
+  [["--json", "--destination"], /requires a value/],
+];
+for (const [args, stderrPattern] of jsonDestinationErrors) {
+  const errored = run(args);
+  assert.strictEqual(errored.status, 2, errored.stderr);
+  assert.strictEqual(errored.stdout, "", "--json must stay empty for destination usage errors");
+  assert.match(errored.stderr, stderrPattern);
+}
+
 const jsonCustom = run(["--threshold", "2", "--context", "general", "--source-mode", "plain", "--json", clean]);
 assert.strictEqual(jsonCustom.status, 0, jsonCustom.stderr);
 const customData = JSON.parse(jsonCustom.stdout);
@@ -203,7 +264,9 @@ for (const [args, stderrPattern] of jsonErrors) {
   assert.match(errored.stderr, stderrPattern);
 }
 
-const action = fs.readFileSync(path.join(__dirname, "../action.yml"), "utf8");
+const actionPath = path.join(__dirname, "../action.yml");
+if (fs.existsSync(actionPath)) {
+const action = fs.readFileSync(actionPath, "utf8");
 assert.match(action, /trap 'rm -f "\$TMP_JSON"' EXIT/);
 assert.match(action, /EXIT_CODE=2/);
 assert.match(action, /could not create a temporary output file/);
@@ -253,6 +316,9 @@ assert.match(writerEmpty.child.stdout, /no matching files; nothing to scan/);
 const writerBroken = runWriter(jsonMixed.stdout.slice(0, 40));
 assert.notStrictEqual(writerBroken.child.status, 0);
 assert.strictEqual(writerBroken.outputs, "pass=false\n");
+} else {
+  console.log("  - GitHub Action integration skipped: action.yml is omitted from this catalog copy");
+}
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log("avoid-ai-writing gate cli: ok");

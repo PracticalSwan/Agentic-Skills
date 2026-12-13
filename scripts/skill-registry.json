@@ -62,11 +62,11 @@
     },
     "avoid_ai_writing": {
       "repo": "https://github.com/conorbronsdon/avoid-ai-writing",
-      "commit": "4624012c6fa91d9a2cacb09c138d264ca7418f2e"
+      "commit": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44"
     },
     "humanizer": {
       "repo": "https://github.com/blader/humanizer",
-      "commit": "a32f24407364c74c812b43c15926d638bee1e072"
+      "commit": "a7d8ee075f06e624024beac0d4485b179a5e16ab"
     },
     "codebase_to_course": {
       "repo": "https://github.com/zarazhangrui/codebase-to-course",
@@ -1283,9 +1283,9 @@
   "reference_installs": {
     "avoid-ai-writing": {
       "source_repo": "https://github.com/conorbronsdon/avoid-ai-writing",
-      "source_commit": "4624012c6fa91d9a2cacb09c138d264ca7418f2e",
+      "source_commit": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44",
       "source_path": ".",
-      "reason": "Portable writing cleanup skill for auditing and rewriting content that has obvious AI-generated phrasing.",
+      "reason": "Upstream v3.41.0 workflow, selectively refreshed with its preservation checks and helper tools while retaining the catalog's stricter source-fidelity and authorization rules; unrelated playground and plugin packaging are omitted.",
       "status": "pinned"
     },
     "agentic-eval": {
@@ -1541,13 +1541,6 @@
       "source_path": "skills/x-twitter-scraper",
       "reason": "Refreshes the current Xquik X/Twitter API and MCP workflows with credential-destination, user-approval, redirect, and untrusted-content safeguards; REST remains an actionable fallback when MCP is unavailable.",
       "status": "pinned"
-    },
-    "doc": {
-      "source_repo": "https://github.com/openai/skills",
-      "source_commit": "45d05d75363abf13f99d09e899d61e07b8010685",
-      "source_path": "skills/.curated/doc",
-      "reason": "Preserves the exact historical OpenAI DOCX skill found in the Codex child root after the curated source was retired.",
-      "status": "snapshot"
     },
     "frontend-design": {
       "source_repo": "https://github.com/openai/skills",
@@ -2419,42 +2412,42 @@
     },
     "ai-writing-detector": {
       "source_repo": "https://github.com/conorbronsdon/avoid-ai-writing",
-      "source_commit": "4624012c6fa91d9a2cacb09c138d264ca7418f2e",
+      "source_commit": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44",
       "source_path": "skills/ai-writing-detector",
       "reason": "Detector leaf for scanning prose with the catalog's current corpus and preservation safeguards; kept separate from router and rewriting workflows.",
       "status": "pinned"
     },
     "avoid-ai-writing-router": {
       "source_repo": "https://github.com/conorbronsdon/avoid-ai-writing",
-      "source_commit": "4624012c6fa91d9a2cacb09c138d264ca7418f2e",
+      "source_commit": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44",
       "source_path": "skills/avoid-ai-writing-router",
       "reason": "Routing workflow that selects detector, review, preservation, and rewriting leaves without collapsing their activation boundaries.",
       "status": "pinned"
     },
     "false-positive-reviewer": {
       "source_repo": "https://github.com/conorbronsdon/avoid-ai-writing",
-      "source_commit": "4624012c6fa91d9a2cacb09c138d264ca7418f2e",
+      "source_commit": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44",
       "source_path": "skills/false-positive-reviewer",
       "reason": "False-positive review leaf for evidence-backed human-voice decisions after detection; makes no automated accusation or authorship claim.",
       "status": "pinned"
     },
     "file-edit-in-place": {
       "source_repo": "https://github.com/conorbronsdon/avoid-ai-writing",
-      "source_commit": "4624012c6fa91d9a2cacb09c138d264ca7418f2e",
+      "source_commit": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44",
       "source_path": "skills/file-edit-in-place",
       "reason": "Preservation-first editing leaf for in-place changes, bounded diffs, and rollback-safe approval.",
       "status": "pinned"
     },
     "preservation-verifier": {
       "source_repo": "https://github.com/conorbronsdon/avoid-ai-writing",
-      "source_commit": "4624012c6fa91d9a2cacb09c138d264ca7418f2e",
+      "source_commit": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44",
       "source_path": "skills/preservation-verifier",
       "reason": "Preservation verifier for checking voice, meaning, formatting, and file-boundary invariants after edits.",
       "status": "pinned"
     },
     "voice-preserving-rewriter": {
       "source_repo": "https://github.com/conorbronsdon/avoid-ai-writing",
-      "source_commit": "4624012c6fa91d9a2cacb09c138d264ca7418f2e",
+      "source_commit": "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44",
       "source_path": "skills/voice-preserving-rewriter",
       "reason": "Voice-preserving rewrite leaf with meaning, tone, and provenance checks; complements the detector rather than replacing review.",
       "status": "pinned"
@@ -2489,7 +2482,7 @@
     },
     "humanizer": {
       "source_repo": "https://github.com/blader/humanizer",
-      "source_commit": "a32f24407364c74c812b43c15926d638bee1e072",
+      "source_commit": "a7d8ee075f06e624024beac0d4485b179a5e16ab",
       "source_path": "SKILL.md",
       "reason": "Current official compact prose-rewrite workflow; retained alongside the broader detector, preservation, and iterative routing suite because its activation contract differs.",
       "status": "pinned"

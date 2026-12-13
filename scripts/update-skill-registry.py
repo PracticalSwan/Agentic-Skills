@@ -29,8 +29,8 @@ SOURCE_COMMITS = {
     "voltagent_awesome_agent_skills": ("https://github.com/VoltAgent/awesome-agent-skills", "6d483e29da745a010d88974ef6d0e50d15755e9a"),
     "kdense_scientific_skills": ("https://github.com/K-Dense-AI/scientific-agent-skills", "2d2065fb4520fa3f3f2bcf61cff26ec8b7eba4b5"),
     "googleworkspace_cli": ("https://github.com/googleworkspace/cli", "8e945eed02a8230af122ec6247cc218d28c1f1ce"),
-    "avoid_ai_writing": ("https://github.com/conorbronsdon/avoid-ai-writing", "4624012c6fa91d9a2cacb09c138d264ca7418f2e"),
-    "humanizer": ("https://github.com/blader/humanizer", "a32f24407364c74c812b43c15926d638bee1e072"),
+    "avoid_ai_writing": ("https://github.com/conorbronsdon/avoid-ai-writing", "4c6a9b40216e6e1f39748a70e884bc2d2a9a9b44"),
+    "humanizer": ("https://github.com/blader/humanizer", "a7d8ee075f06e624024beac0d4485b179a5e16ab"),
     "codebase_to_course": ("https://github.com/zarazhangrui/codebase-to-course", "ff8837ecf8e9f6ce9874ffa42e42633394a52a00"),
     "nvidia_skills": ("https://github.com/NVIDIA/skills", "894f2d7dfee49085e84e21c1aad2513bc44a5b6d"),
     "stitch_skills": ("https://github.com/google-labs-code/stitch-skills", "953d8f86cb1d19517afc93350e376b56778ee73"),
@@ -296,7 +296,6 @@ LOCAL_SNAPSHOT_SKILLS = {
 
 SOURCE_PATH_SNAPSHOT_SKILLS = {
     "frontend-design",
-    "doc",
     "hf-mcp",
     "huggingface-best",
     "huggingface-community-evals",
@@ -452,6 +451,7 @@ def main() -> int:
     current_by_repo = {repo: commit for repo, commit in SOURCE_COMMITS.values()}
     refs = data.setdefault("reference_installs", {})
     for retired_name in (
+        "doc",
         "frontend-skill",
         "premium-frontend-ui",
         "literature-review",
@@ -484,12 +484,6 @@ def main() -> int:
 
     refs.update(
         {
-            "doc": {
-                "source_repo": "https://github.com/openai/skills",
-                "source_commit": "45d05d75363abf13f99d09e899d61e07b8010685",
-                "source_path": "skills/.curated/doc",
-                "reason": "Preserves the exact historical OpenAI DOCX skill found in the Codex child root after the curated source was retired.",
-            },
             "frontend-design": {
                 "source_repo": "https://github.com/openai/skills",
                 "source_commit": "30444aed500c00c85294d12074f6e3ee794f808a",

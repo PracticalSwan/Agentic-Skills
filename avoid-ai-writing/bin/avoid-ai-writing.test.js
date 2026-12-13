@@ -11,6 +11,22 @@ const AIDetector = require("../detector/patterns.js");
 
 const SAMPLE =
   "In today's fast-paced world, it is important to note that this is a testament to innovation.";
+const HARD_WRAP_PROSE = "The release pipeline now caches dependencies across every runner, so a cold build finishes in under four minutes on the smallest instance size. We measured the change over two weeks of merged pull requests and saw no regression in flaky-test rates, which was the risk we cared about most when we approved the rollout. The team will keep the cache warm by scheduling a nightly priming job that walks the lockfile and pre-fetches every pinned artifact before the first developer pushes a commit. Once that job has run for a full month we will decide whether the savings justify keeping the larger runner pool in production.";
+
+function wrapAt(text, width) {
+  const lines = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.join("\n");
+}
 
 function run(args, input, cwd) {
   return spawnSync(process.execPath, [CLI, ...args], { input, encoding: "utf8", cwd });
@@ -56,6 +72,20 @@ assert.ok(
   help.stdout.includes("--context <general|technical|marketing|personal>"),
   "expected --help to list the same contexts as the gate CLI",
 );
+assert.ok(help.stdout.includes("--destination <literal-newlines>"));
+
+const wrapped = wrapAt(HARD_WRAP_PROSE, 66);
+const wrappedDefault = run([], wrapped);
+assert.strictEqual(wrappedDefault.status, 0, wrappedDefault.stderr);
+const wrappedDefaultJson = JSON.parse(wrappedDefault.stdout);
+assert.strictEqual(wrappedDefaultJson.issues.some((issue) => issue.type === "hard-wrap-artifact"), false,
+  "destination-aware layout check must remain opt-in");
+const wrappedDestination = run(["--destination", "literal-newlines"], wrapped);
+assert.strictEqual(wrappedDestination.status, 0, wrappedDestination.stderr);
+const wrappedDestinationJson = JSON.parse(wrappedDestination.stdout);
+assert.strictEqual(wrappedDestinationJson.stats.destination, "literal-newlines");
+assert.ok(wrappedDestinationJson.issues.some((issue) => issue.type === "hard-wrap-artifact"));
+assert.strictEqual(wrappedDestinationJson.score, wrappedDefaultJson.score);
 
 // "--" ends option parsing, so dash-prefixed file names still work
 const dashFile = path.join(tmp, "-draft.md");
@@ -89,6 +119,8 @@ const errorCases = [
   ["missing value", ["--context"]],
   ["invalid context", ["--context", "nope"]],
   ["invalid source mode", ["--source-mode", "nope"]],
+  ["missing destination", ["--destination"]],
+  ["invalid destination", ["--destination", "unknown"]],
   ["multiple files", [file, file]],
   ["unreadable file", [path.join(tmp, "missing.txt")]],
 ];

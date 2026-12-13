@@ -30,6 +30,23 @@ function test(name, fn) {
   }
 }
 
+function wrapAt(text, width) {
+  const lines = [];
+  let line = '';
+  for (const word of text.split(/\s+/)) {
+    if (line && line.length + 1 + word.length > width) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = line ? `${line} ${word}` : word;
+    }
+  }
+  if (line) lines.push(line);
+  return lines.join('\n');
+}
+
+const HARD_WRAP_PROSE = 'The release pipeline now caches dependencies across every runner, so a cold build finishes in under four minutes on the smallest instance size. We measured the change over two weeks of merged pull requests and saw no regression in flaky-test rates, which was the risk we cared about most when we approved the rollout. The team will keep the cache warm by scheduling a nightly priming job that walks the lockfile and pre-fetches every pinned artifact before the first developer pushes a commit. Once that job has run for a full month we will decide whether the savings justify keeping the larger runner pool in production.';
+
 /**
  * Time `build(n)` at `base` and at 4x `base` (#208).
  *
@@ -354,7 +371,7 @@ test('#123: multiline blockquote masking preserves later source offsets', () => 
 
 test('#123: plain mode preserves legacy blockquote paragraph scoring', () => {
   const text = [
-    'We harness practical tools for ordinary work each morning.',
+    'We harness local tools for ordinary work each morning.',
     '> This quoted material should not count against the author.',
     '> It contains another quoted line for the detector.',
     'We navigate routine problems with care before the daily review.',
@@ -4325,6 +4342,59 @@ test('#212: template-phrase stays clean on concrete adjectives before step', () 
   for (const text of cases) {
     const hits = AIDetector.analyzeText(text).issues.filter((i) => i.type === 'template-phrase');
     assert.equal(hits.length, 0, `false positive on: "${text}" — hits: ${JSON.stringify(hits.map((i) => i.text))}`);
+  }
+});
+
+test('#507/#506/#542: narrow style diagnostics are present, literal cases stay clean, and style hits carry no score', () => {
+  const text = [
+    'The service preserves security without sacrificing reliability. The team tested concurrent use, recovery, and every edge condition.',
+    'The city opened a second rail line in 2019, highlighting its commitment to sustainable growth.',
+    'Onboarding now feels less like a checklist and more like a guided tour.',
+  ].join(' ');
+  const result = AIDetector.analyzeText(text);
+  for (const type of ['tradeoff-free-promise', 'trailing-significance-participle', 'less-more-reframe']) {
+    assert.ok(result.issues.some((issue) => issue.type === type), `expected ${type}`);
+  }
+  assert.equal(result.score, 0, 'style-only findings must not contribute to composite score');
+  assert.equal(result.label, 'Clean', 'style-only findings must not change the output label');
+
+  const literalCases = [
+    'The team changed the process without compromising the security deposit or its return date.',
+    'The report shows no interest in the role and explains how the position changed after the merger.',
+    'The comparison is less about the score and more like a review of real operating costs.',
+  ];
+  for (const literal of literalCases) {
+    const hits = AIDetector.analyzeText(literal).issues.filter((issue) =>
+      ['tradeoff-free-promise', 'trailing-significance-participle', 'less-more-reframe'].includes(issue.type));
+    assert.deepEqual(hits, [], `literal or mismatched frame should stay clean: ${literal}`);
+  }
+});
+
+test('#122: hard-wrap diagnostics require the literal-newline destination and do not alter scores', () => {
+  const wrapped = wrapAt(HARD_WRAP_PROSE, 66);
+  const baseline = AIDetector.analyzeText(wrapped);
+  assert.equal(baseline.issues.some((issue) => issue.type === 'hard-wrap-artifact'), false,
+    'unknown destination must not infer a layout defect');
+
+  for (const source of [wrapped, wrapped.replace(/\n/g, '\r\n')]) {
+    const result = AIDetector.analyzeText(source, { destination: 'literal-newlines' });
+    const wraps = result.issues.filter((issue) => issue.type === 'hard-wrap-artifact');
+    assert.equal(wraps.length, 1, 'a consecutive prose run should produce one destination finding');
+    assert.equal(wraps[0].index, 0, 'the reported offset must point to the start of the wrapped run');
+    assert.equal(wraps[0].severity, 'low');
+    assert.match(wraps[0].suggestion, /Style-only — not evidence of AI authorship/);
+    assert.equal(result.score, baseline.score);
+    assert.equal(result.label, baseline.label);
+    assert.deepEqual(result.probabilities, baseline.probabilities);
+    assert.equal(result.classification, baseline.classification);
+  }
+
+  const tooShortLines = wrapAt(HARD_WRAP_PROSE, 58);
+  const tooLongLines = wrapAt(HARD_WRAP_PROSE, 96);
+  for (const source of [tooShortLines, tooLongLines]) {
+    assert.equal(AIDetector.analyzeText(source, { destination: 'literal-newlines' }).issues
+      .some((issue) => issue.type === 'hard-wrap-artifact'), false,
+    'lines outside the 60–90 column band must not be called hard wraps');
   }
 });
 

@@ -102,10 +102,15 @@ git branch -a
 ```bash
 
 
-git add .
+# Check existing work, then stage only reviewed task files.
+git status --short
+git add -- src/file1.ts tests/file2.ts
 
 
-git add file1.ts file2.ts
+# Confirm only intended paths are staged, then review their content.
+git diff --cached --check
+git diff --cached --name-only
+git diff --cached
 
 
 git add -i
@@ -125,6 +130,10 @@ git show <commit-hash>
 
 #### Merge & Rebase
 
+Rebase rewrites commit history, including ordinary `git rebase develop`.
+Use it only on an unpublished, unshared branch with explicit user or maintainer
+authority. Never rewrite shared history or force-push to publish a rebase.
+
 ```bash
 
 
@@ -134,7 +143,9 @@ git merge feature/new-feature
 git rebase develop
 
 
-git rebase -i HEAD~3
+# Interactive rebase is a history rewrite. Use it only for an unpublished,
+# unshared branch with explicit authority; verify the exact base commit.
+git rebase -i <base-commit>
 
 
 git rebase --abort

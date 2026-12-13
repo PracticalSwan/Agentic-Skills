@@ -41,6 +41,9 @@ source licenses and attribution when content is moved.
   `tavily-dynamic-search`, `tavily-extract`, and `tavily-map` entrypoints were
   retired and consolidated into the current six workflows. Read their local
   cross-links instead of reinstalling individual upstream skills.
+- `doc` was retired because it duplicated the maintained DOCX workflow and
+  contained outdated project paths. Use `docx`; the original snapshot and
+  Apache-2.0 license are preserved under `archive/retired-skills/doc/`.
 - Similar research and writing skills remain separate when they have distinct
   activation boundaries or evidence requirements. Check the catalog index
   before merging or renaming them.

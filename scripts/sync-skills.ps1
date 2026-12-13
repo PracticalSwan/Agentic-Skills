@@ -48,6 +48,7 @@ $script:retiredCatalogSkills = @(
     'citation-management',
     'condition-based-waiting',
     'defense-in-depth',
+    'doc',
     'frontend-skill',
     'gemini-interactions-api',
     'literature-review',
@@ -93,6 +94,28 @@ function Get-NormalizedPath {
     )
 
     return [System.IO.Path]::GetFullPath($Path)
+}
+
+function Get-Sha256Hex {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$Path
+    )
+
+    $stream = [System.IO.File]::OpenRead($Path)
+    try {
+        $sha256 = [System.Security.Cryptography.SHA256]::Create()
+        try {
+            $digest = $sha256.ComputeHash($stream)
+            return [System.BitConverter]::ToString($digest).Replace('-', '')
+        }
+        finally {
+            $sha256.Dispose()
+        }
+    }
+    finally {
+        $stream.Dispose()
+    }
 }
 
 function Assert-ApprovedDownstreamRoot {
@@ -293,10 +316,10 @@ function Sync-SkillFolders {
                 }
             }
 
-            $sourceHash = (Get-FileHash -LiteralPath $sourceFile.FullName -Algorithm SHA256).Hash
+            $sourceHash = Get-Sha256Hex -Path $sourceFile.FullName
             $needsCopy = $true
             if (Test-Path -LiteralPath $targetFilePath -PathType Leaf) {
-                $existingHash = (Get-FileHash -LiteralPath $targetFilePath -Algorithm SHA256).Hash
+                $existingHash = Get-Sha256Hex -Path $targetFilePath
                 $needsCopy = $sourceHash -cne $existingHash
             }
 
@@ -306,7 +329,7 @@ function Sync-SkillFolders {
 
             if ($PSCmdlet.ShouldProcess($targetFilePath, "Sync $Label source file")) {
                 [System.IO.File]::Copy($sourceFile.FullName, $targetFilePath, $true)
-                $targetHash = (Get-FileHash -LiteralPath $targetFilePath -Algorithm SHA256).Hash
+                $targetHash = Get-Sha256Hex -Path $targetFilePath
                 if ($sourceHash -cne $targetHash) {
                     throw "Hash verification failed after copying '$targetFilePath'."
                 }

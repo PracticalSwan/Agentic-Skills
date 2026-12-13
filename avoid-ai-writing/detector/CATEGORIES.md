@@ -6,15 +6,15 @@ the skill, decide here whether it's regex-detectable (give it a detector `type`)
 or LLM-only judgment (mark it so). When you add a detector `type`, point it back
 at the skill section it enforces.
 
-The engine exposes 54 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
+The engine exposes 58 issue `type`s (see `TYPE_LABELS` in `patterns.js`). The
 skill has more `###` sections than that — the gap is **not** missing coverage,
 it's rules that are judgment calls a regex can't make. The three groups below
 account for every entry on both sides.
 
 Three counts coexist on purpose and should not be forced to match: the README's
 **pattern-category count** (the human-facing prose catalog, derived from references/patterns.md
-and guarded in CI), the engine's **54 `type`s** (which split the vocabulary tiers
-and add stylometric signals), and references/patterns.md's `###` sections (which also include
+and guarded in CI), the engine's **58 `type`s** (which split the vocabulary tiers
+and add stylometric and style-only signals), and references/patterns.md's `###` sections (which also include
 writer-side tests with no detectable form). The
 `categories.test.js` enforces the engine ↔ this-file mapping, and checks every
 prose statement of the engine `type` total against `TYPE_LABELS`.
@@ -70,6 +70,10 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 | `negative-parallelism` | Negative parallelism | Sentence structure: "It's not X — it's Y" — *partial: the joined frame needs a restated "it / this / that / they" + be after a comma, semicolon, colon, or dash. "isn't just / merely / simply X, it's Y" flags alone; the plain "isn't X, it's Y", "isn't about X, it's about Y", and "isn't only X, it's Y" frames and the split-sentence "isn't just X. It's Y." flag only when another frame starts within three sentences (the same sentence, the next, or the one after) in the same paragraph, so one correction per piece passes and unrelated corrections far apart stay clean. "not only X but Y" and "not X but Y" are ordinary correlatives and stay LLM-judgment, as do the multi-negation countdown and the tailing negation* |
 | `dev-blog-boilerplate` | Dev-blog boilerplate | Dev-blog boilerplate — *partial; literal-sense exclusion documented in references/patterns.md* |
 
+| `less-more-reframe` | "Less X, more Y" reframe | Invented contrast-pair mirroring — *partial; short joined pairs with matching prepositions only; real comparisons and concrete differences remain valid; zero authorship weight* |
+| `tradeoff-free-promise` | Tradeoff-free promise | Promotional language — *partial; "without sacrificing / compromising" plus a closed list of abstract qualities; concrete objects, supported claims, and named mechanisms remain valid; zero authorship weight* |
+| `trailing-significance-participle` | Trailing significance participle | Superficial -ing analyses — *partial; a comma, listed participle, and abstract significance noun; literal actions and concrete consequences remain valid; zero authorship weight* |
+
 > **Partial map:** `smart-punct-signature` is style-only. In plain mode it
 > requires curly punctuation, a prose em dash, an Oxford comma, the existing
 > spacing/contraction checks, and at least 80 words. It emits a low-priority
@@ -86,10 +90,10 @@ prose statement of the engine `type` total against `TYPE_LABELS`.
 > `negative-parallelism` flags a plain contrast only with a second frame within
 > three sentences; a single "It isn't raining, it's snowing." stays clean.
 
-## B. Detector-only (stylometric / fingerprint — no skill prose)
+## B. Detector-only (whole-text or destination diagnostics)
 
-These extend the skill with signals that work as math over the whole document,
-not as a phrase a human editor would look up:
+These extend the skill with statistical or destination-aware diagnostics that
+do not map to a separate phrase rule:
 
 | Detector `type` | Label | Why it's engine-only |
 |---|---|---|
@@ -97,6 +101,7 @@ not as a phrase a human editor would look up:
 | `fnword-trigram-entropy` | Grammar repetition | Function-word trigram entropy |
 | `cross-para-burstiness` | Cross-paragraph rhythm | Sentence-length variance across paragraphs |
 | `normalization-flag` | Bypass-trick chars | Zero-width / homoglyph humanizer-bypass detection |
+| `hard-wrap-artifact` | Hard-wrapped prose run | Destination-gated layout signal (`destination: 'literal-newlines'`); see the SKILL.md output-format guidance; zero authorship weight |
 
 ## C. Skill-only (LLM judgment — no detector `type`)
 
@@ -111,12 +116,12 @@ mistake their absence for a coverage gap:
 - Repeated empty concession pairs under Manufactured punchlines (P2; meaningful concessions and isolated intentional pairs pass)
 - Synonym cycling
 - Copula avoidance
-- Promotional language
+- Promotional language outside the narrow, style-only `tradeoff-free-promise` shape
 - Context-dependent `actually` as a hollow intensifier *(delete it when it only adds emphasis; keep it when it carries a named correction or expectation gap). The same token performs both jobs, so matching it unconditionally would flag ordinary corrective prose.*
 - Sentence structure: split-sentence negation without a minimizer ("The headline isn't the speed. The real story is Y.") / multi-negation countdown / tailing negation / "not only X but Y" and "not X but Y" correlatives *(the joined "It's not X, it's Y" frame is `negative-parallelism` in §A)*
 - Structural issues / Excessive structure / Inline-header lists / Numbered list inflation
 - Moral-adjective category errors (including ontological slop on assumptions, gratuitous universal quantifiers)
-- Invented contrast-pair mirroring
+- Invented contrast-pair mirroring outside the narrow, style-only `less-more-reframe` shape
 - Hyphenated modifier stacking
 - Unnecessary hyphenation outside the detector's curated subclasses
 - False ranges
