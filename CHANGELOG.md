@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026-12-14 Global skill maintenance
+
+### Added
+
+- Promoted six matching global Codex and Claude skills with portable invocation
+  guidance, per-skill licenses, changelogs, and provenance records.
+
+### Changed
+
+- Added support for Claude Code's boolean `disable-model-invocation` extension
+  while keeping it out of shared permission enforcement; Codex manual invocation
+  policy is expressed in optional `agents/openai.yaml` metadata.
+- Made child-skill promotion an exact-content no-op when the destination already
+  matches, avoiding a destructive `--force` refresh for identical folders.
+- Rewrote SQL review guidance to require dialect and plan evidence before making
+  correctness or performance claims.
+
 ## 2026-12-13 Catalog maintenance
 
 ### Added

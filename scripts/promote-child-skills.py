@@ -65,6 +65,38 @@ def assert_no_reparse_tree(path: Path) -> None:
             stack.extend(current.iterdir())
 
 
+def trees_identical(left: Path, right: Path) -> bool:
+    """Return whether two ordinary-file trees have the same paths and bytes."""
+    assert_no_reparse_tree(left)
+    assert_no_reparse_tree(right)
+    left_files = {
+        path.relative_to(left).as_posix(): path
+        for path in left.rglob("*")
+        if path.is_file()
+    }
+    right_files = {
+        path.relative_to(right).as_posix(): path
+        for path in right.rglob("*")
+        if path.is_file()
+    }
+    if left_files.keys() != right_files.keys():
+        return False
+
+    for relative, left_path in left_files.items():
+        right_path = right_files[relative]
+        if left_path.stat().st_size != right_path.stat().st_size:
+            return False
+        with left_path.open("rb") as left_file, right_path.open("rb") as right_file:
+            while True:
+                left_chunk = left_file.read(1024 * 1024)
+                right_chunk = right_file.read(1024 * 1024)
+                if left_chunk != right_chunk:
+                    return False
+                if not left_chunk:
+                    break
+    return True
+
+
 def assert_destination(repo_root: Path, name: str) -> Path:
     if not VALID_NAME_RE.fullmatch(name):
         raise ValueError(f"Invalid destination skill name: {name}")
@@ -85,6 +117,8 @@ def replace_skill(source: Path, destination: Path, preserve_skill: bool, force: 
     preserved: dict[str, bytes] = {}
     if destination.exists():
         if not force:
+            if destination.is_dir() and trees_identical(source, destination):
+                return "unchanged"
             raise ValueError(f"Destination already exists; pass --force to refresh it: {destination}")
         assert_no_reparse_tree(destination)
         for filename in ["CHANGELOG.md", *( ["SKILL.md"] if preserve_skill else [])]:

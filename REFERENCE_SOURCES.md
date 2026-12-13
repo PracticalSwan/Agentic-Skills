@@ -4,7 +4,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 
 ## Snapshot (2026-12-14)
 
-- `277` indexed skills have an external or catalog-snapshot provenance mapping.
+- `283` indexed skills have an external or catalog-snapshot provenance mapping.
 - `38` indexed maintained skills have no source mapping recorded; absence of a mapping does not imply an external source.
 - `26` copied official Superpowers are classified separately and are not listed as maintained imports.
 - Personal overlays and protected host-managed skill sources are excluded from this report.
@@ -75,6 +75,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `chibi-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/chibi-style` |
 | `cloth-sim` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/cloth-sim` |
 | `cloud-design-patterns` | `https://github.com/github/awesome-copilot` | `8ecd5b17f02fe5fbebf35eccd1867265eded811f` | pinned | `skills/cloud-design-patterns` |
+| `code-review` | `local-snapshot://global-child-skills` | catalog snapshot | snapshot | `.codex/skills/code-review and .claude/skills/code-review` |
 | `codebase-design` | `https://github.com/mattpocock/skills` | `8497ce434abe59d36dc159ef47d46b4f84912c4f` | pinned | `skills/engineering/codebase-design` |
 | `codebase-to-course` | `https://github.com/zarazhangrui/codebase-to-course` | `ff8837ecf8e9f6ce9874ffa42e42633394a52a00` | pinned | `.` |
 | `codex-app-threads` | `local-snapshot://catalog` | catalog snapshot | snapshot | `codex-app-threads` |
@@ -92,6 +93,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `cosmic-eldritch-horror` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/cosmic-eldritch-horror` |
 | `course-content-map` | `local-snapshot://catalog` | catalog snapshot | snapshot | `course-content-map` |
 | `cozy-wholesome-mood` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/cozy-wholesome-mood` |
+| `create-readme` | `local-snapshot://global-child-skills` | catalog snapshot | snapshot | `.codex/skills/create-readme and .claude/skills/create-readme` |
 | `creature-artist` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/creature-artist` |
 | `csharp-xunit` | `https://github.com/github/awesome-copilot` | `8ecd5b17f02fe5fbebf35eccd1867265eded811f` | pinned | `skills/csharp-xunit` |
 | `dark-gritty-mood` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/dark-gritty-mood` |
@@ -195,6 +197,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `mascot-puppet-horror` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/mascot-puppet-horror` |
 | `materials` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/materials` |
 | `mcp-builder` | `https://github.com/anthropics/skills` | `c82f95bc9d46711013adb11f692bcd915f559ce0` | pinned | `skills/mcp-builder` |
+| `memory-merger` | `local-snapshot://global-child-skills` | catalog snapshot | snapshot | `.codex/skills/memory-merger and .claude/skills/memory-merger` |
 | `meshy-3d` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/meshy-3d` |
 | `minimalist-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/minimalist-style` |
 | `mongodb-atlas-stream-processing` | `https://github.com/mongodb/agent-skills` | `967cbea1a51e6b9387304e1e88ebf57151207c70` | pinned | `skills/mongodb-atlas-stream-processing` |
@@ -233,6 +236,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `pixel-art-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/pixel-art-style` |
 | `playwright-cli` | `https://github.com/microsoft/playwright-cli` | `9d4d8e9a9070b2cb3438e64477b2f2674f52bce0` | pinned | `skills/playwright-cli` |
 | `playwright-component-testing` | `https://github.com/microsoft/playwright` | `dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a` | pinned | `packages/playwright-core/src/tools/skills/playwright-component-testing` |
+| `playwright-testing` | `local-snapshot://global-child-skills` | catalog snapshot | snapshot | `.codex/skills/playwright-testing and .claude/skills/playwright-testing` |
 | `playwright-trace` | `https://github.com/microsoft/playwright` | `dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a` | pinned | `packages/playwright-core/src/tools/skills/playwright-trace` |
 | `plugin-creator` | `local-snapshot://catalog` | catalog snapshot | snapshot | `plugin-creator` |
 | `pptx` | `https://github.com/anthropics/skills` | `c82f95bc9d46711013adb11f692bcd915f559ce0` | pinned | `skills/pptx` |
@@ -274,6 +278,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `skill-creator` | `local-snapshot://codex-system` | catalog snapshot | snapshot | `skill-creator` |
 | `skill-installer` | `local-snapshot://codex-system` | catalog snapshot | snapshot | `skill-installer` |
 | `spreadsheet-formula-helper` | `https://github.com/ComposioHQ/awesome-codex-skills` | `0930e1373789d2eda449039f7ac154b33031de89` | pinned | `spreadsheet-formula-helper` |
+| `sql-code-review` | `local-snapshot://global-child-skills` | catalog snapshot | snapshot | `.codex/skills/sql-code-review and .claude/skills/sql-code-review` |
 | `step-by-step-web-project-builder` | `local-snapshot://catalog` | catalog snapshot | snapshot | `step-by-step-web-project-builder` |
 | `stitch-code-to-design` | `https://github.com/google-labs-code/stitch-skills` | `953d8f86cb1d19517afc93350e376b56778ee73` | pinned | `plugins/stitch-design/skills/code-to-design` |
 | `stitch-design` | `https://github.com/google-labs-code/stitch-skills` | `953d8f86cb1d19517afc93350e376b56778ee73` | pinned | `local router for plugins/stitch-design, plugins/stitch-build, and plugins/stitch-utilities` |
@@ -308,6 +313,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `trl-training` | `https://github.com/huggingface/skills` | `b6c2970abe68217cdca8236c92c1cb82cbb1b0c7` | pinned | `skills/trl-training` |
 | `unity-export` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/unity-export` |
 | `unreal-export` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/unreal-export` |
+| `update-implementation-plan` | `local-snapshot://global-child-skills` | catalog snapshot | snapshot | `.codex/skills/update-implementation-plan and .claude/skills/update-implementation-plan` |
 | `uv-workflow` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/uv-workflow` |
 | `vector-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/vector-style` |
 | `vegetation-artist` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/vegetation-artist` |

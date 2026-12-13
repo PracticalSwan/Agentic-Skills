@@ -294,6 +294,39 @@ LOCAL_SNAPSHOT_SKILLS = {
     "plugin-creator",
 }
 
+GLOBAL_CHILD_SKILL_SNAPSHOTS = {
+    "code-review": (
+        "sha256:784AABFD3FCE9D1A8F306DF1DDEF297062A62A0AADC77631244FEBEF463CE12D",
+        ".codex/skills/code-review and .claude/skills/code-review",
+        "Promoted after the global Codex and Claude copies matched; normalized into the cross-client catalog with explicit review and invocation boundaries.",
+    ),
+    "create-readme": (
+        "sha256:31988A2DE6FD53FB717691875FDC481E025533C7EDC2C6A4AB900F50FD67A123",
+        ".codex/skills/create-readme and .claude/skills/create-readme",
+        "Promoted after the global Codex and Claude copies matched; normalized into the cross-client catalog with repository-evidence and README verification guidance.",
+    ),
+    "memory-merger": (
+        "sha256:9CA6BEB16F1067B6197B6BCA868C2B1F6FE0A540FE4B65A4202E9B2139461F70",
+        ".codex/skills/memory-merger and .claude/skills/memory-merger",
+        "Promoted after the global Codex and Claude copies matched; normalized with host memory-policy, approval, and privacy safeguards.",
+    ),
+    "playwright-testing": (
+        "sha256:D51D9CE8FB98611C67EA1E58D86A0E8FA359696DEFB83A6E3FF7FDF44177043C",
+        ".codex/skills/playwright-testing and .claude/skills/playwright-testing",
+        "Promoted after the global Codex and Claude copies matched; kept distinct from CLI, component, and trace workflows as a requested end-to-end test procedure.",
+    ),
+    "sql-code-review": (
+        "sha256:3EE6D1090A67D1A501035D0F43FBB8AB4C6AD2768B6B4F865887CAD5A5694DF8",
+        ".codex/skills/sql-code-review and .claude/skills/sql-code-review",
+        "Promoted after the global Codex and Claude copies matched; replaced blanket query-tuning advice with dialect-aware, evidence-backed review guidance.",
+    ),
+    "update-implementation-plan": (
+        "sha256:254A2BBDD4B37A8754126BA3A43617EC8D35EF2868B36AC5AAB7C2079AF8F221",
+        ".codex/skills/update-implementation-plan and .claude/skills/update-implementation-plan",
+        "Promoted after the global Codex and Claude copies matched; clarified that planning does not authorize implementation and added verifiable dependency checks.",
+    ),
+}
+
 SOURCE_PATH_SNAPSHOT_SKILLS = {
     "frontend-design",
     "hf-mcp",
@@ -601,6 +634,14 @@ def main() -> int:
             "source_commit": digest,
             "source_path": name,
             "reason": "Catalog-local snapshot retained without claiming a live upstream source.",
+        }
+    for name, (digest, source_path, reason) in GLOBAL_CHILD_SKILL_SNAPSHOTS.items():
+        refs[name] = {
+            "source_repo": "local-snapshot://global-child-skills",
+            "source_commit": digest,
+            "source_path": source_path,
+            "reason": reason,
+            "status": "snapshot",
         }
 
 

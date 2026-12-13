@@ -18,6 +18,35 @@ SPEC.loader.exec_module(PROMOTER)
 
 
 class LicensePreservationTests(unittest.TestCase):
+    def test_identical_existing_destination_is_a_safe_noop(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            destination = root / "destination"
+            (source / "references").mkdir(parents=True)
+            (destination / "references").mkdir(parents=True)
+            files = {
+                Path("SKILL.md"): b"---\nname: example\n---\nSame skill.\n",
+                Path("references") / "guide.md": b"Same supporting file.\n",
+            }
+            for relative, content in files.items():
+                (source / relative).write_bytes(content)
+                (destination / relative).write_bytes(content)
+
+            self.assertEqual(
+                PROMOTER.replace_skill(source, destination, preserve_skill=False),
+                "unchanged",
+            )
+            actual = {
+                path.relative_to(destination).as_posix(): path.read_bytes()
+                for path in destination.rglob("*")
+                if path.is_file()
+            }
+            expected = {
+                relative.as_posix(): content for relative, content in files.items()
+            }
+            self.assertEqual(actual, expected)
+
     def test_preserves_existing_license_and_notice_missing_upstream(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

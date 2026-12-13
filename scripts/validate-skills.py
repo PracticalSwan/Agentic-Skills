@@ -15,6 +15,7 @@ ALLOWED_FRONTMATTER_KEYS = {
     "compatibility",
     "metadata",
     "allowed-tools",
+    "disable-model-invocation",
 }
 REQUIRED_FRONTMATTER_KEYS = {"name", "description"}
 REQUIRED_CATALOG_METADATA = {"version", "last_updated", "tags"}
@@ -212,6 +213,8 @@ def validate_frontmatter_fields(skill_name: str, metadata: dict[str, object]) ->
     for key in ("license", "compatibility", "allowed-tools"):
         if key in metadata and not isinstance(metadata[key], str):
             issues.append(f"optional frontmatter field '{key}' must be a string.")
+    if "disable-model-invocation" in metadata and not isinstance(metadata["disable-model-invocation"], bool):
+        issues.append("Claude Code extension 'disable-model-invocation' must be a boolean.")
     compatibility = metadata.get("compatibility")
     if isinstance(compatibility, str) and len(compatibility) > 500:
         issues.append("compatibility must be at most 500 characters.")

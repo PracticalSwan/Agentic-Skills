@@ -1,0 +1,6 @@
+interface:
+  display_name: "Code Review"
+  short_description: "Review requested code changes"
+  default_prompt: "Review this requested code change and report only evidence-backed findings."
+policy:
+  allow_implicit_invocation: false

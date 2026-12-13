@@ -1,0 +1,6 @@
+interface:
+  display_name: "Memory Merger"
+  short_description: "Merge approved durable lessons"
+  default_prompt: "Propose durable lessons from the named memory file and wait for approval before editing."
+policy:
+  allow_implicit_invocation: false

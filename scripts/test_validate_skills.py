@@ -159,6 +159,7 @@ class AgentSkillsFrontmatterTests(unittest.TestCase):
                 "name: example\n"
                 'description: "Use for an example workflow."\n'
                 'license: "MIT"\n'
+                "disable-model-invocation: true\n"
                 'compatibility: "Requires Python 3.12."\n'
                 'allowed-tools: "Read Write"\n'
                 "metadata:\n"
@@ -173,6 +174,7 @@ class AgentSkillsFrontmatterTests(unittest.TestCase):
             metadata = VALIDATOR.parse_frontmatter(skill)
 
         self.assertEqual(metadata["name"], "example")
+        self.assertIs(metadata["disable-model-invocation"], True)
         self.assertEqual(metadata["metadata"], {
             "version": "1.0.0",
             "last_updated": "2026-12-13",
@@ -225,6 +227,18 @@ class AgentSkillsFrontmatterTests(unittest.TestCase):
         issues = VALIDATOR.validate_frontmatter_fields("example", metadata)
 
         self.assertTrue(any("unsupported top-level" in issue for issue in issues))
+
+    def test_rejects_non_boolean_claude_invocation_extension(self) -> None:
+        metadata = {
+            "name": "example",
+            "description": "Use for an example.",
+            "disable-model-invocation": "true",
+            "metadata": {"version": "1.0.0", "last_updated": "2026-12-13", "tags": "docs"},
+        }
+
+        issues = VALIDATOR.validate_frontmatter_fields("example", metadata)
+
+        self.assertTrue(any("must be a boolean" in issue for issue in issues))
 
 
 class GitVisibleCatalogScopeTests(unittest.TestCase):

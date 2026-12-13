@@ -1,0 +1,6 @@
+interface:
+  display_name: "Playwright Testing"
+  short_description: "Test requested browser flows"
+  default_prompt: "Test the requested browser flow with the existing Playwright setup and report observed results."
+policy:
+  allow_implicit_invocation: false

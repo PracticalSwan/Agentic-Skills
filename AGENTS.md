@@ -50,6 +50,10 @@ and task-specific workflows in skills or scripts.
   applies. Include cross-client guidance and an MCP or no-MCP fallback. Put
   `## Verification Protocol` immediately after `## Anti-Patterns`; end with
   `## Related Skills`.
+- For manual-only skills, keep that boundary in the description and body. Claude
+  Code supports `disable-model-invocation`; Codex supports
+  `agents/openai.yaml` with `policy.allow_implicit_invocation: false`. Treat
+  these as host-specific controls, not cross-client enforcement.
 - Keep `SKILL.md` under 500 lines where practical. Move detailed material to
   focused references one level deep; prefer local companion links over
   duplicated workflows. Verify required MCP servers and tools in the active

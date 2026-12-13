@@ -3221,6 +3221,48 @@
       "source_path": "raw-scan-to-aaa-preserve-texture",
       "reason": "User-authored Codex child skill retained as a catalog snapshot; its local license and attribution files are preserved.",
       "status": "snapshot"
+    },
+    "code-review": {
+      "source_repo": "local-snapshot://global-child-skills",
+      "source_commit": "sha256:784AABFD3FCE9D1A8F306DF1DDEF297062A62A0AADC77631244FEBEF463CE12D",
+      "source_path": ".codex/skills/code-review and .claude/skills/code-review",
+      "reason": "Promoted after the global Codex and Claude copies matched; normalized into the cross-client catalog with explicit review and invocation boundaries.",
+      "status": "snapshot"
+    },
+    "create-readme": {
+      "source_repo": "local-snapshot://global-child-skills",
+      "source_commit": "sha256:31988A2DE6FD53FB717691875FDC481E025533C7EDC2C6A4AB900F50FD67A123",
+      "source_path": ".codex/skills/create-readme and .claude/skills/create-readme",
+      "reason": "Promoted after the global Codex and Claude copies matched; normalized into the cross-client catalog with repository-evidence and README verification guidance.",
+      "status": "snapshot"
+    },
+    "memory-merger": {
+      "source_repo": "local-snapshot://global-child-skills",
+      "source_commit": "sha256:9CA6BEB16F1067B6197B6BCA868C2B1F6FE0A540FE4B65A4202E9B2139461F70",
+      "source_path": ".codex/skills/memory-merger and .claude/skills/memory-merger",
+      "reason": "Promoted after the global Codex and Claude copies matched; normalized with host memory-policy, approval, and privacy safeguards.",
+      "status": "snapshot"
+    },
+    "playwright-testing": {
+      "source_repo": "local-snapshot://global-child-skills",
+      "source_commit": "sha256:D51D9CE8FB98611C67EA1E58D86A0E8FA359696DEFB83A6E3FF7FDF44177043C",
+      "source_path": ".codex/skills/playwright-testing and .claude/skills/playwright-testing",
+      "reason": "Promoted after the global Codex and Claude copies matched; kept distinct from CLI, component, and trace workflows as a requested end-to-end test procedure.",
+      "status": "snapshot"
+    },
+    "sql-code-review": {
+      "source_repo": "local-snapshot://global-child-skills",
+      "source_commit": "sha256:3EE6D1090A67D1A501035D0F43FBB8AB4C6AD2768B6B4F865887CAD5A5694DF8",
+      "source_path": ".codex/skills/sql-code-review and .claude/skills/sql-code-review",
+      "reason": "Promoted after the global Codex and Claude copies matched; replaced blanket query-tuning advice with dialect-aware, evidence-backed review guidance.",
+      "status": "snapshot"
+    },
+    "update-implementation-plan": {
+      "source_repo": "local-snapshot://global-child-skills",
+      "source_commit": "sha256:254A2BBDD4B37A8754126BA3A43617EC8D35EF2868B36AC5AAB7C2079AF8F221",
+      "source_path": ".codex/skills/update-implementation-plan and .claude/skills/update-implementation-plan",
+      "reason": "Promoted after the global Codex and Claude copies matched; clarified that planning does not authorize implementation and added verifiable dependency checks.",
+      "status": "snapshot"
     }
   },
   "codex_system_managed_skills": [
