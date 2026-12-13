@@ -110,14 +110,31 @@ playwright-cli open https://example.com --profile=/path/to/profile
 ## Attaching to a Running Browser
 
 Use `attach` to connect to a browser that is already running, instead of launching a new one.
+Use `--extension=<channel>` for the browser's default profile. To connect to a
+specific profile or a browser with remote debugging enabled, run `list --all`
+first and use one of the exact `extension://` or `remote-debugging://` URLs it
+reports.
+
+```bash
+playwright-cli list --all
+```
+
+The output lists available Chrome and Edge browsers and profiles, whether remote
+debugging is enabled, and whether each profile has the Playwright Extension.
+Use `extension://<channel>/<profile directory>` for a specific profile or
+`remote-debugging://<channel>` for the whole browser.
 
 ### Attach by channel name
 
-Connect to a running Chrome or Edge instance by its channel name. The browser must have remote debugging enabled — navigate to `chrome://inspect/#remote-debugging` in the target browser and check "Allow remote debugging for this browser instance".
+Connect to a running Chrome or Edge instance by its channel name. The browser
+must have remote debugging enabled — navigate to
+`chrome://inspect/#remote-debugging` in the target browser and check "Allow
+remote debugging for this browser instance". `--cdp=chrome` is a short form of
+`--cdp=remote-debugging://chrome`.
 
 ```bash
-# Attach to Chrome
-playwright-cli attach --cdp=chrome
+# Attach to Chrome via remote debugging
+playwright-cli attach --cdp=remote-debugging://chrome
 
 # Attach to Chrome Canary
 playwright-cli attach --cdp=chrome-canary
@@ -143,11 +160,22 @@ playwright-cli attach --cdp=http://localhost:9222
 
 ### Attach via browser extension
 
-Connect to a browser with the Playwright extension installed:
+Connect to the default browser profile with the Playwright Extension installed:
 
 ```bash
-playwright-cli attach --extension
+playwright-cli attach --extension=chrome
+playwright-cli attach --extension=msedge
 ```
+
+To connect to another profile, use the profile URL shown by `list --all`:
+
+```bash
+playwright-cli attach --cdp="extension://msedge/Profile 1"
+```
+
+`--extension=chrome` is a short form of `--cdp="extension://chrome/Default"`.
+If the extension is missing from that profile, attach fails; choose another
+listed profile or ask the user to install the extension.
 
 ### Detach
 

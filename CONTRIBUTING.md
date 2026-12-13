@@ -43,6 +43,7 @@ py -3 scripts/test_modernize_skills.py
 py -3 scripts/test_import_platform_skills.py
 py -3 scripts/test_import_stitch_skills.py
 py -3 scripts/test_build_skill_catalog.py
+py -3 scripts/test_update_skill_registry.py
 py -3 scripts/build-skill-catalog.py --check
 git diff --check
 ```

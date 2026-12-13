@@ -49,7 +49,7 @@
       "commit": "5492fcd98f7c52c69e1b2fa58790faf4fc90ce13"
     },
     "voltagent_awesome_agent_skills": {
-      "repo": "https://github.com/VoltAgent/awesome-agent-skills",
+      "repo": "https://github.com/VoltAgent/claude-code-skills",
       "commit": "6d483e29da745a010d88974ef6d0e50d15755e9a"
     },
     "kdense_scientific_skills": {
@@ -1424,7 +1424,7 @@
       "status": "pinned"
     },
     "spreadsheet-formula-helper": {
-      "source_repo": "https://github.com/ComposioHQ/awesome-codex-skills",
+      "source_repo": "https://github.com/composio-community/awesome-codex-skills",
       "source_commit": "0930e1373789d2eda449039f7ac154b33031de89",
       "source_path": "spreadsheet-formula-helper",
       "reason": "The workspace contains spreadsheet-heavy coursework and XLSX files where formula debugging is a recurring need.",
@@ -1546,7 +1546,7 @@
       "source_repo": "https://github.com/openai/skills",
       "source_commit": "30444aed500c00c85294d12074f6e3ee794f808a",
       "source_path": "skills/.curated/frontend-skill",
-      "reason": "Canonical consolidation that preserves modified historical OpenAI art-direction guidance under Apache-2.0 alongside the original local MIT skill; reviewed premium guidance was restated rather than copied.",
+      "reason": "Preserved as a catalog snapshot after the OpenAI skills repository was deprecated and this mapped path was removed. The current OpenAI Plugins frontend workflow has different activation and dependencies, so it was not substituted.",
       "status": "snapshot"
     },
     "docx": {

@@ -1,6 +1,6 @@
 # Video Recording
 
-Capture browser automation sessions as video for debugging, documentation, or verification. Produces WebM (VP8/VP9 codec).
+Capture browser automation sessions as video for debugging, documentation, or verification. The file extension selects the format: `.webm` records VP9 video in all browsers, while `.mp4` records AV1 video in Chromium only. Without a filename, Chromium defaults to `.mp4`; other browsers and extension mode default to `.webm`.
 
 ## Basic Recording
 
@@ -205,7 +205,7 @@ gh issue comment 456 --body "Recording of the repro steps." --attach ./repro.web
 
 | Feature | Video | Tracing |
 |---------|-------|---------|
-| Output | WebM file | Trace file (viewable in Trace Viewer) |
+| Output | `.webm` (VP9) or `.mp4` (AV1 in Chromium only) | Trace file (viewable in Trace Viewer) |
 | Shows | Visual recording | DOM snapshots, network, console, actions |
 | Use case | Demos, documentation | Debugging, analysis |
 | Size | Larger | Smaller |

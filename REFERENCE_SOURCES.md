@@ -40,7 +40,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `superpowers_skills` | `https://github.com/obra/superpowers-skills` | `cdcd624ad3fd8026deb692e565351854569798dd` | pinned |
 | `tavily_skills` | `https://github.com/tavily-ai/skills` | `7805c202e844e1542d54a2458dbcec8e08245eef` | pinned |
 | `vercel_agent_skills` | `https://github.com/vercel-labs/agent-skills` | `18e8440f8e9eebe072fe1617bf19af957e942a97` | pinned |
-| `voltagent_awesome_agent_skills` | `https://github.com/VoltAgent/awesome-agent-skills` | `6d483e29da745a010d88974ef6d0e50d15755e9a` | pinned |
+| `voltagent_awesome_agent_skills` | `https://github.com/VoltAgent/claude-code-skills` | `6d483e29da745a010d88974ef6d0e50d15755e9a` | pinned |
 | `voltagent_openclaw_skills` | `https://github.com/VoltAgent/awesome-openclaw-skills` | `5492fcd98f7c52c69e1b2fa58790faf4fc90ce13` | pinned |
 | `web_quality_skills` | `https://github.com/addyosmani/web-quality-skills` | `afa8da942115f2961fdbfa80807ea0b232ff6c00` | pinned |
 | `xquik_x_twitter_scraper` | `https://github.com/Xquik-dev/x-twitter-scraper` | `de78f187993a6f016c4fa647ba5fa1266afc0fe2` | pinned |
@@ -277,7 +277,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `set-dressing` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/set-dressing` |
 | `skill-creator` | `local-snapshot://codex-system` | catalog snapshot | snapshot | `skill-creator` |
 | `skill-installer` | `local-snapshot://codex-system` | catalog snapshot | snapshot | `skill-installer` |
-| `spreadsheet-formula-helper` | `https://github.com/ComposioHQ/awesome-codex-skills` | `0930e1373789d2eda449039f7ac154b33031de89` | pinned | `spreadsheet-formula-helper` |
+| `spreadsheet-formula-helper` | `https://github.com/composio-community/awesome-codex-skills` | `0930e1373789d2eda449039f7ac154b33031de89` | pinned | `spreadsheet-formula-helper` |
 | `sql-code-review` | `local-snapshot://global-child-skills` | catalog snapshot | snapshot | `.codex/skills/sql-code-review and .claude/skills/sql-code-review` |
 | `step-by-step-web-project-builder` | `local-snapshot://catalog` | catalog snapshot | snapshot | `step-by-step-web-project-builder` |
 | `stitch-code-to-design` | `https://github.com/google-labs-code/stitch-skills` | `953d8f86cb1d19517afc93350e376b56778ee73` | pinned | `plugins/stitch-design/skills/code-to-design` |
