@@ -6,6 +6,7 @@
 
 - Replaced repository-wide staging with explicit paths and staged-diff review.
 - Clarified authorization and history-sharing limits for both ordinary and interactive rebase.
+- Scoped branch-update guidance to repository policy; rebase is limited to explicitly authorized unpublished, unshared branches.
 
 ## [2026-12-13] - Catalog Normalization
 
