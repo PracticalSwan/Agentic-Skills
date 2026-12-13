@@ -1,5 +1,12 @@
 # Changelog
 
+## [2026-12-13] - Superpowers 7.1.0 Refresh
+
+### Changed
+
+- Refreshed the mapped `obra/superpowers` brainstorming sources from v7.1.0, commit `522986dabe61efd8bee711a6ffe30df679cf6195`.
+- Added the current builder-check prompt and refreshed the visual companion and browser helper assets while retaining local authorization and cross-client safeguards.
+
 ## [2026-12-13] - Catalog Normalization
 
 ### Changed

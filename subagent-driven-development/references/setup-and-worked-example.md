@@ -4,10 +4,15 @@ Detailed subagent setup and a worked task workflow moved from the entrypoint for
 
 ## Setup
 
-Ensure the work happens in an isolated workspace: use
-superpowers:using-git-worktrees to create one or verify the existing one.
-Never start implementation on a main/master branch without your human
-partner's explicit consent.
+Use an isolated workspace and follow the active host and project instructions
+for branch naming and worktree location. Never edit on a protected default
+branch. Codex sessions may require the host's codex/ branch prefix and
+designated worktree location. Do not auto-stage or commit a helper-created
+.gitignore.
+
+The helper scripts require Bash. On Windows, use Git Bash or WSL. If Bash is
+unavailable, keep the same per-plan ledger and create task briefs and review
+packages manually in the task-owned workspace.
 
 Conversation memory does not survive compaction. In real sessions,
 controllers that lost their place have re-dispatched entire completed task
@@ -31,8 +36,7 @@ a ledger file, not only in todos.
 - The ledger is your recovery map: the commits it names exist in git even
   when your context no longer remembers creating them. After compaction,
   trust the ledger and `git log` over your own recollection.
-- `git clean -fdx` will destroy the workspace (it's git-ignored scratch); if
-  that happens, recover from `git log`.
+- Keep this workspace intact until its ledger and required artifacts are preserved. If it disappears unexpectedly, recover completed commits from git history and restore other evidence only through the active host's approved recovery process.
 
 Read the plan once, note its context and Global Constraints, and create a
 todo per task. If the plan names a Spec, read that too: the spec is the
@@ -125,7 +129,7 @@ Re-reviewer: Missing progress reporting — ADDRESSED (src/recovery.js:41).
 [Run review-package PLAN_FILE MERGE_BASE HEAD; dispatch final code-reviewer, most capable model]
 Final reviewer: All requirements met. Deferred minors triaged: none block merge.
 
-[Delete this plan's workspace — the record now lives in git]
+[After preserving the ledger and evidence, use the active host's approved cleanup process for this exact task-owned workspace if authorized; leave sibling workspaces untouched.]
 
 Done! Using superpowers:finishing-a-development-branch.
 ```

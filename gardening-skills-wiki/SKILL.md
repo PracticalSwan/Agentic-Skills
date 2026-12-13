@@ -94,8 +94,8 @@ The master script runs all checks and provides a health report.
 ### Broken Links
 
 ```
-❌ BROKEN: root-cause-tracing
-   Target: /path/to/../root-cause-tracing/SKILL.md
+❌ BROKEN: retired-example-skill
+   Target: /path/to/../retired-example-skill/SKILL.md
 ```
 
 **Fix:** Update the reference path - skill might have moved or been renamed.
@@ -115,7 +115,7 @@ The master script runs all checks and provides a health report.
 ### Backtick-Wrapped Links
 
 ```
-❌ BACKTICKED: condition-based-waiting on line 31
+❌ BACKTICKED: retired-example-skill on line 31
    File: getting-started/SKILL.md
    Fix: Remove backticks - use bare @ reference
 ```
@@ -124,10 +124,10 @@ The master script runs all checks and provides a health report.
 
 ```markdown
 # ❌ Bad - backticks disable link resolution
-`condition-based-waiting`
+`retired-example-skill`
 
 # ✅ Good - bare @ reference
-condition-based-waiting
+retired-example-skill
 ```
 
 ### Relative Path Links
@@ -141,10 +141,10 @@ condition-based-waiting
 
 ```markdown
 # ❌ Bad - relative paths are brittle
-condition-based-waiting
+retired-example-skill
 
 # ✅ Good - absolute skills/ path
-condition-based-waiting
+retired-example-skill
 ```
 
 ### Naming Issues
@@ -164,7 +164,7 @@ mv TestingPatterns testing-patterns
 ### Missing from INDEX
 
 ```
-❌ NOT INDEXED: condition-based-waiting/SKILL.md
+❌ NOT INDEXED: retired-example-skill/SKILL.md
 ```
 
 **Fix:** Add to `testing/INDEX.md`:
@@ -172,7 +172,7 @@ mv TestingPatterns testing-patterns
 ```markdown
 ## Available Skills
 
-- skills/gardening-skills-wiki/condition-based-waiting - Replace timeouts with condition polling
+- skills/gardening-skills-wiki/retired-example-skill - Illustrative entry for link-audit examples
 ```
 
 ### Empty Directories

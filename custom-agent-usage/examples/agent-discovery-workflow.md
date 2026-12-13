@@ -1,184 +1,68 @@
-# Custom Agent Usage Examples
+# Agent Discovery and Delegation
 
-## Example 1: Finding and Using a Testing Agent
+## Find definitions
 
-### Step 1: Discover Available Agents
-
-Search the real agent directories and keep only `*.agent.md` files:
+Run the finder from a workspace root to inspect that workspace and the current
+user's default agent folders:
 
 ```powershell
-$claudeAgentDirectory = Join-Path $env:USERPROFILE '.claude\agents'
-$vsCodeInsidersPromptDirectory = Join-Path $env:APPDATA 'Code - Insiders\User\prompts'
-
-Get-ChildItem `
-  $claudeAgentDirectory, `
-  $vsCodeInsidersPromptDirectory `
-  -Filter *.agent.md `
-  -File
+node .\path\to\agent-finder.js
 ```
 
-### Step 2: Check Agent Frontmatter
+To scan another folder, pass its path:
 
-Read the `.agent.md` file to verify it can be invoked:
-
-```yaml
----
-name: "Playwright Tester Mode"
-description: Comprehensive testing with exploratory testing, Playwright test generation
-disable-model-invocation: false  # Must be false for subagent delegation
-tools: [Read, Write, Bash, WebSearch]
----
+```powershell
+node .\path\to\agent-finder.js .\shared-agents
 ```
 
-### Step 3: Use the Agent
+For a manual Windows listing, use profile-derived paths rather than a person's
+account path:
 
-```javascript
-// Delegate with exact name from frontmatter
-runSubagent({
-  agentName: "Playwright Tester Mode",
-  description: "Test checkout flow",
-  prompt: "Perform exploratory testing on the checkout flow: product selection -> cart -> payment confirmation. Generate comprehensive Playwright tests covering success scenarios, validation errors, edge cases (empty cart, payment failures), and accessibility."
-});
-```
+```powershell
+$workspaceRoot = (Get-Location).Path
+$userProfilePath = [Environment]::GetFolderPath('UserProfile')
+$agentRoots = @(
+    @{ Client = 'Copilot'; Path = Join-Path $workspaceRoot '.github\agents' },
+    @{ Client = 'Claude Code'; Path = Join-Path $workspaceRoot '.claude\agents' },
+    @{ Client = 'Copilot'; Path = Join-Path $userProfilePath '.copilot\agents' },
+    @{ Client = 'Claude Code'; Path = Join-Path $userProfilePath '.claude\agents' }
+)
 
-## Example 2: Finding and Using a Documentation Agent
-
-### Discovery Workflow
-
-```javascript
-// 1. Find all .agent.md files in the configured directories
-const agentDirs = [
-  'C:\\Users\\LOQ\\.claude\\agents',
-  'C:\\Users\\LOQ\\AppData\\Roaming\\Code - Insiders\\User\\prompts'
-];
-const agentFiles = agentDirs.flatMap(findAgentFilesInDirectory);
-
-function findAgentFilesInDirectory(rootDir) {
-  return fs.readdirSync(rootDir)
-    .filter(name => name.endsWith('.agent.md'))
-    .map(name => path.join(rootDir, name));
-}
-
-// 2. Read each file's frontmatter
-for (const file of agentFiles) {
-  const content = readFileSync(file, 'utf8');
-  const frontmatter = parseFrontmatter(content);
-
-  console.log({
-    name: frontmatter.name,
-    description: frontmatter.description,
-    invocable: frontmatter.disableModelInvocation === false
-  });
-}
-
-// 3. Select appropriate agent
-// Found: Tech Writer with disable-model-invocation: false
-
-// 4. Delegate task
-runSubagent({
-  agentName: "Tech Writer",
-  description: "Create API documentation",
-  prompt: "Create comprehensive API documentation for the authentication endpoints. Include request/response schemas, authentication requirements, error codes, and usage examples."
-});
-```
-
-## Example 3: Checking Invocability
-
-```javascript
-/**
- * Check if an agent can be invoked as a subagent
- */
-function isAgentInvocable(agentFilePath) {
-  const content = fs.readFileSync(agentFilePath, 'utf8');
-  const match = content.match(/disable-model-invocation:\s*(true|false)/);
-
-  if (!match) {
-    return false; // Cannot determine if invocable
-  }
-
-  return match[1] === 'false';
-}
-
-// Usage
-const playwrightTester = 'C:\\Users\\LOQ\\.claude\\agents\\playwright-tester.agent.md';
-if (isAgentInvocable(playwrightTester)) {
-  console.log('This agent can be invoked as a subagent');
-} else {
-  console.log('This agent cannot be invoked as a subagent');
+foreach ($agentRoot in $agentRoots) {
+    if (Test-Path -LiteralPath $agentRoot.Path -PathType Container) {
+        Get-ChildItem -LiteralPath $agentRoot.Path -Filter '*.md' -File -Recurse |
+            Select-Object @{ Name = 'Client'; Expression = { $agentRoot.Client } }, FullName
+    }
 }
 ```
 
-## Example 4: Getting Agent Name
+## Check the definition for the active client
 
-```javascript
-/**
- * Extract agent name from .agent.md frontmatter
- */
-function getAgentName(agentFilePath) {
-  const content = fs.readFileSync(agentFilePath, 'utf8');
+For a VS Code Copilot workspace agent, check that `description` is present and
+that the listed tools match the active harness. `name` defaults to the
+filename. `user-invocable` controls dropdown visibility; it does not turn off
+subagent invocation. `disable-model-invocation` defaults to `false` and can be
+set to `true` to prevent subagent invocation.
 
-  // Try to extract name from frontmatter
-  const nameMatch = content.match(/name:\s*["']([^"']+)["']/);
-  if (nameMatch) {
-    return nameMatch[1]; // Use name from frontmatter
-  }
+For Claude Code, check that both `name` and `description` are present and that
+the `tools` field uses Claude tool names. Claude uses the description to select
+agents automatically and also accepts a direct request by name.
 
-  // Fallback to filename
-  return path.basename(agentFilePath)
-    .replace('.agent.md', '')
-    .replace('.md', '');
-}
+The helper extracts only simple frontmatter scalars. Review the original file
+and current client documentation for lists, nested objects, hooks, tool
+availability, and schema validity.
 
-// Usage
-const agentName = getAgentName('C:\\Users\\LOQ\\.claude\\agents\\Code-Explainer.agent.md');
-// Returns: "Code Explainer" (from frontmatter)
-// or: "Code-Explainer" (from filename if no frontmatter name)
-```
+## Ask the client to delegate
 
-## Example 5: Complete Workflow
+In Copilot Chat, request the helper by name and state the expected result:
 
-```javascript
-/**
- * Find and use appropriate agent for a task
- */
-function delegateToAppropriateAgent(taskDescription) {
-  // 1. Find all agent files
-  const agentDirs = [
-    'C:\\Users\\LOQ\\.claude\\agents',
-    'C:\\Users\\LOQ\\AppData\\Roaming\\Code - Insiders\\User\\prompts'
-  ];
-  const agentFiles = agentDirs.flatMap(findAgentFilesInDirectory);
+> Use the Codebase Researcher subagent to trace the login flow. Return the
+> relevant files, the sequence of calls, and anything you could not verify.
 
-  // 2. Extract agent info
-  const agents = agentFiles.map(file => ({
-    file,
-    name: getAgentName(file),
-    description: extractDescription(file),
-    invocable: isAgentInvocable(file)
-  }));
+In Claude Code, make a focused request by the subagent name:
 
-  // 3. Filter invocable agents
-  const invocableAgents = agents.filter(a => a.invocable);
+> Use the code-improver agent to review the session handling for concrete
+> reliability issues. Cite the relevant files and do not edit them.
 
-  // 4. Find matching agent (simplified matching logic)
-  const matchingAgent = invocableAgents.find(agent =>
-    taskDescription.toLowerCase().includes(agent.description.toLowerCase().split(' ')[0])
-  );
-
-  if (!matchingAgent) {
-    console.log('No matching agent found');
-    return;
-  }
-
-  // 5. Delegate to agent
-  runSubagent({
-    agentName: matchingAgent.name,
-    description: taskDescription,
-    prompt: `Handle this task: ${taskDescription}`
-  });
-}
-
-// Usage
-delegateToAppropriateAgent("Test the shopping cart functionality");
-// Would find and delegate to "Playwright Tester Mode"
-```
+Then inspect the active client's transcript or tool activity. Confirm the
+intended agent actually ran and review its findings before using them.

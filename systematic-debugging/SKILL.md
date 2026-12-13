@@ -114,7 +114,7 @@ You MUST complete each phase before proceeding to the next.
 
    **WHEN error is deep in call stack:**
 
-   See skills/root-cause-tracing for backward tracing technique
+   See the [root-cause-tracing reference](root-cause-tracing.md) for a backward-tracing technique.
 
    **Quick version:**
    - Where does bad value originate?
@@ -232,7 +232,7 @@ If you catch yourself thinking:
 
 **ALL of these mean: STOP. Return to Phase 1.**
 
-**If 3+ fixes failed:** Question the architecture (see Phase 4.5)
+**If 3+ fixes failed:** Question the architecture (see Phase 4, step 5)
 
 ## your human partner's Signals You're Doing It Wrong
 
@@ -281,9 +281,9 @@ If systematic investigation reveals issue is truly environmental, timing-depende
 ## Integration with Other Skills
 
 This skill works with:
-- skills/root-cause-tracing - How to trace back through call stack
-- skills/defense-in-depth - Add validation after finding root cause
-- condition-based-waiting - Replace timeouts identified in Phase 2
+- [root-cause-tracing reference](root-cause-tracing.md) - Trace a failure back through the call stack
+- [defense-in-depth reference](defense-in-depth.md) - Add layered checks after finding the cause
+- [condition-based-waiting reference](condition-based-waiting.md) - Replace arbitrary waits with condition polling
 - skills/verification-before-completion - Verify fix worked before claiming success
 
 ## Real-World Impact

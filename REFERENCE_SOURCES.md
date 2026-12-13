@@ -6,7 +6,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 
 - `278` indexed skills have an external or catalog-snapshot provenance mapping.
 - `37` indexed maintained skills have no source mapping recorded; absence of a mapping does not imply an external source.
-- `32` copied official Superpowers are classified separately and are not listed as maintained imports.
+- `26` copied official Superpowers are classified separately and are not listed as maintained imports.
 - Personal overlays and protected host-managed skill sources are excluded from this report.
 
 ## Reviewed Source Revisions
@@ -30,12 +30,13 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `mongodb_agent_skills` | `https://github.com/mongodb/agent-skills` | `967cbea1a51e6b9387304e1e88ebf57151207c70` | pinned |
 | `netlify_context_and_tools` | `https://github.com/netlify/context-and-tools` | `7b7bae3041df96c61854a20459f6775b1bcc9d63` | pinned |
 | `nvidia_skills` | `https://github.com/NVIDIA/skills` | `894f2d7dfee49085e84e21c1aad2513bc44a5b6d` | pinned |
+| `openai_plugins` | `https://github.com/openai/plugins` | `31d70cc1dabdeb08f4e12e9b2209de4d262e7f96` | pinned |
 | `openai_skills` | `https://github.com/openai/skills` | `49f948faa9258a0c61caceaf225e179651397431` | snapshot |
 | `playwright` | `https://github.com/microsoft/playwright` | `dcbcc870499b8c4f05da35d9a52cc9c930cc5b7a` | pinned |
 | `playwright_cli` | `https://github.com/microsoft/playwright-cli` | `9d4d8e9a9070b2cb3438e64477b2f2674f52bce0` | pinned |
 | `stitch_skills` | `https://github.com/google-labs-code/stitch-skills` | `953d8f86cb1d19517afc93350e376b56778ee73` | pinned |
 | `supabase_agent_skills` | `https://github.com/supabase/agent-skills` | `c9be0e931b7930f7d02126d04774d904c381e7d7` | pinned |
-| `superpowers_legacy` | `https://github.com/obra/superpowers` | `22f0b463e7a5e579904dd6211a520321035526f7` | pinned |
+| `superpowers_legacy` | `https://github.com/obra/superpowers` | `522986dabe61efd8bee711a6ffe30df679cf6195` | pinned |
 | `superpowers_skills` | `https://github.com/obra/superpowers-skills` | `cdcd624ad3fd8026deb692e565351854569798dd` | pinned |
 | `tavily_skills` | `https://github.com/tavily-ai/skills` | `7805c202e844e1542d54a2458dbcec8e08245eef` | pinned |
 | `vercel_agent_skills` | `https://github.com/vercel-labs/agent-skills` | `18e8440f8e9eebe072fe1617bf19af957e942a97` | pinned |
@@ -185,7 +186,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 | `isometric-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/isometric-style` |
 | `java-docs` | `https://github.com/github/awesome-copilot` | `8ecd5b17f02fe5fbebf35eccd1867265eded811f` | pinned | `skills/java-docs` |
 | `java-junit` | `https://github.com/github/awesome-copilot` | `8ecd5b17f02fe5fbebf35eccd1867265eded811f` | pinned | `skills/java-junit` |
-| `jupyter-notebook` | `https://github.com/openai/skills` | `49f948faa9258a0c61caceaf225e179651397431` | snapshot | `skills/.curated/jupyter-notebook` |
+| `jupyter-notebook` | `https://github.com/openai/plugins` | `31d70cc1dabdeb08f4e12e9b2209de4d262e7f96` | pinned | `plugins/data-analytics/skills/jupyter-notebooks` |
 | `lighting` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/lighting` |
 | `liminal-space-style` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/liminal-space-style` |
 | `lod-pipeline` | `https://github.com/arjun988/blender-skills` | `7b6c2b12b00c9774d4e504f785db32ce9761f250` | pinned | `.claude/skills/lod-pipeline` |
@@ -332,4 +333,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 retained as a catalog-local snapshot; it is not presented as current upstream
 content. Refresh exact mapped paths before importing, preserve third-party
 license text, and do not publish local machine paths or project-specific source
-locations.
+locations. The `openai/skills` repository is deprecated; its retained skills
+are historical snapshots. Current OpenAI examples are maintained in
+`openai/plugins`, but plugin workflows require a separate portability and
+dependency review before promotion.

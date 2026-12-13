@@ -1,96 +1,76 @@
-# Custom Agent Discovery Workflow
+# Agent Discovery Reference
 
-## Frontmatter Structure
+## VS Code and Copilot locations
 
-Proper `.agent.md` frontmatter:
+| Scope | Folder | Files |
+| --- | --- | --- |
+| Workspace Copilot | `.github/agents` | `.agent.md` or `.md` |
+| User Copilot | `~/.copilot/agents` | `.agent.md` or `.md` |
+| Workspace Claude format | `.claude/agents` | `.md` |
+| User Claude format | `~/.claude/agents` | `.md` |
 
-```yaml
----
-name: "Display Name"
-description: Brief description of what this agent does
-disable-model-invocation: false  # Required: must be false for subagent delegation
-tools: [List of tools available]
----
-```
+Claude Code scans both Claude folders recursively. VS Code may also load custom
+editor locations when configured; these settings are editor-specific and do
+not make those files available to Copilot CLI or the Copilot app. Run the
+[agent finder](../scripts/agent-finder.js) from the workspace root to inspect
+the standard roots, or pass extra directory paths as arguments.
 
-## Key Fields Explained
+## Frontmatter by client
 
-### `name`
-- **Purpose**: Display name used when calling `runSubagent`
-- **Required**: Not strictly required, but highly recommended for clear delegation
-- **Usage**: Use this exact value in `agentName` parameter
-- **Format**: Can include spaces, should be descriptive
+### VS Code Copilot
 
-### `description`
-- **Purpose**: Explains what the agent specializes in
-- **Required**: Recommended for agent discoverability
-- **Content**: Should describe purpose and use cases
+`description` is required; `name` is optional and defaults to the filename.
+`user-invocable` controls dropdown visibility. `disable-model-invocation`
+controls subagent invocation and defaults to `false`; setting it to `true`
+prevents other agents from invoking it. These are separate controls. Tool names,
+model fields, and other options depend on the selected harness. The helper only
+reads simple scalar values; it cannot validate the complete YAML schema.
 
-### `disable-model-invocation`
-- **Purpose**: Controls whether agent can be invoked via `runSubagent`
-- **Required**: Yes, for subagent delegation
-- **Value**: Must be `false` for subagent invocation
-- **When `true`**: Agent cannot be delegated to directly
+### Claude Code
 
-### `tools`
-- **Purpose**: Lists tools available to the agent
-- **Required**: Optional
-- **Format**: Array of tool names
-- **Usage**: Helps understand agent capabilities
+`name` and `description` are required. `tools` is optional and accepts Claude
+tool names or a YAML list. Claude Code uses the description for automatic
+delegation and accepts direct requests by agent name. A missing `name` or
+`description` is a definition problem; a filename is not a shared fallback.
+Claude does not use `disable-model-invocation` as an invocation switch.
 
-## Discoverable Agents
+### Other clients
 
-Examples of properly configured agents:
+Do not infer Codex or another client’s paths, frontmatter, or delegation API
+from either format. Check its active documentation and tool inventory.
 
-```yaml
----
-name: "Code Explainer"
-description: For analyzing and documenting existing code
-disable-model-invocation: false
-tools: [Read, Search, Symbol]
----
-```
+## Examples
+
+VS Code Copilot agent (`.github/agents/codebase-researcher.agent.md`):
 
 ```yaml
 ---
-name: "Playwright Tester Mode"
-description: For comprehensive web application testing
-disable-model-invocation: false
-tools: [Browser, Page, Locator]
+name: Codebase Researcher
+description: Find relevant code and explain existing patterns without modifying files
+user-invocable: false
+tools: ['read', 'search']
 ---
+Investigate the delegated question and return relevant files, findings, and
+anything you could not verify.
 ```
 
-## Search Patterns
+Claude Code subagent (`.claude/agents/code-improver.md`):
 
-### Command Line
-
-```powershell
-$claudeAgentDirectory = Join-Path $env:USERPROFILE '.claude\agents'
-$vsCodeInsidersPromptDirectory = Join-Path $env:APPDATA 'Code - Insiders\User\prompts'
-
-# Claude Code agent directory
-Get-ChildItem $claudeAgentDirectory -Filter *.agent.md -File
-
-# VS Code Insiders prompts directory
-# Keep only *.agent.md because this folder can also contain .prompt.md and .instructions.md
-Get-ChildItem $vsCodeInsidersPromptDirectory -Filter *.agent.md -File
+```yaml
+---
+name: code-improver
+description: Suggest improvements for readability, performance, and maintainability
+tools: Read, Grep, Glob
+model: sonnet
+---
+Review the requested code and explain each actionable improvement.
 ```
 
-### VS Code Search
+Confirm that the actual active client accepts each field. Similar syntax does
+not guarantee shared semantics.
 
-- Use file search with pattern: `*.agent.md`
-- Search inside:
-  - `%USERPROFILE%\.claude\agents`
-  - `%APPDATA%\Code - Insiders\User\prompts`
-- Exclude: `node_modules/**`
+## Current documentation
 
-## Validation Checklist
-
-Before using an agent as a subagent, verify:
-
-- [ ] File follows `.agent.md` naming convention
-- [ ] Has valid YAML frontmatter with `---` delimiters
-- [ ] `disable-model-invocation` is explicitly set to `false`
-- [ ] `name` field is present and meaningful
-- [ ] `description` explains agent's purpose clearly
-- [ ] File is in a discoverable directory: `%USERPROFILE%\.claude\agents` or `%APPDATA%\Code - Insiders\User\prompts`
+- [VS Code custom agent file reference](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference)
+- [VS Code subagents](https://code.visualstudio.com/docs/agents/run/subagents)
+- [Claude Code subagents](https://code.claude.com/docs/en/sub-agents)

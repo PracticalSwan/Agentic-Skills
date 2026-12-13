@@ -64,7 +64,7 @@ digraph stuck_dispatch {
 | **Scale uncertainty** - Will it work in production? Edge cases unclear? | scale-game |
 | **Code broken** - Wrong behavior, test failing, unexpected output | systematic-debugging |
 | **Multiple independent problems** - Can parallelize investigation | dispatching-parallel-agents |
-| **Root cause unknown** - Symptom clear, cause hidden | root-cause-tracing |
+| **Root cause unknown** - Symptom clear, cause hidden | [systematic-debugging](../systematic-debugging/SKILL.md) |
 
 ## Process
 

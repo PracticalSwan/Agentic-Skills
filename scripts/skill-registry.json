@@ -2,8 +2,6 @@
   "copied_official_superpowers": [
     "brainstorming",
     "collision-zone-thinking",
-    "condition-based-waiting",
-    "defense-in-depth",
     "dispatching-parallel-agents",
     "executing-plans",
     "finishing-a-development-branch",
@@ -15,15 +13,11 @@
     "receiving-code-review",
     "remembering-conversations",
     "requesting-code-review",
-    "root-cause-tracing",
     "scale-game",
-    "sharing-skills",
     "simplification-cascades",
     "subagent-driven-development",
     "systematic-debugging",
     "test-driven-development",
-    "testing-anti-patterns",
-    "testing-skills-with-subagents",
     "tracing-knowledge-lineages",
     "using-git-worktrees",
     "using-skills",
@@ -94,13 +88,17 @@
       "repo": "https://github.com/openai/skills",
       "commit": "49f948faa9258a0c61caceaf225e179651397431"
     },
+    "openai_plugins": {
+      "repo": "https://github.com/openai/plugins",
+      "commit": "31d70cc1dabdeb08f4e12e9b2209de4d262e7f96"
+    },
     "superpowers_skills": {
       "repo": "https://github.com/obra/superpowers-skills",
       "commit": "cdcd624ad3fd8026deb692e565351854569798dd"
     },
     "superpowers_legacy": {
       "repo": "https://github.com/obra/superpowers",
-      "commit": "22f0b463e7a5e579904dd6211a520321035526f7"
+      "commit": "522986dabe61efd8bee711a6ffe30df679cf6195"
     },
     "tavily_skills": {
       "repo": "https://github.com/tavily-ai/skills",
@@ -1601,11 +1599,11 @@
       "status": "snapshot"
     },
     "jupyter-notebook": {
-      "source_repo": "https://github.com/openai/skills",
-      "source_commit": "49f948faa9258a0c61caceaf225e179651397431",
-      "source_path": "skills/.curated/jupyter-notebook",
-      "reason": "Retained as a reviewed snapshot from the deprecated openai/skills repository; current OpenAI plugin skills are not assumed to be drop-in replacements.",
-      "status": "snapshot"
+      "source_repo": "https://github.com/openai/plugins",
+      "source_commit": "31d70cc1dabdeb08f4e12e9b2209de4d262e7f96",
+      "source_path": "plugins/data-analytics/skills/jupyter-notebooks",
+      "reason": "Adapted from the current OpenAI Plugins Jupyter workflow while retaining cross-client scaffolding and separating optional plugin-specific data and tools.",
+      "status": "pinned"
     },
     "screenshot": {
       "source_repo": "https://github.com/openai/skills",
@@ -2472,7 +2470,7 @@
       "source_repo": "https://github.com/microsoft/playwright-cli",
       "source_commit": "9d4d8e9a9070b2cb3438e64477b2f2674f52bce0",
       "source_path": "skills/playwright-cli",
-      "reason": "The current `@playwright/cli@0.1.24` npm package ships this cross-client browser-automation workflow; its bundled references are kept together and refreshed from the exact release pin.",
+      "reason": "The current `@playwright/cli@0.1.26` npm package ships this cross-client browser-automation workflow; its bundled references are kept together and refreshed from the exact release pin.",
       "status": "pinned"
     },
     "playwright-component-testing": {

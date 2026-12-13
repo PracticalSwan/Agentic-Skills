@@ -36,8 +36,10 @@ SOURCE_COMMITS = {
     "stitch_skills": ("https://github.com/google-labs-code/stitch-skills", "953d8f86cb1d19517afc93350e376b56778ee73"),
     "xquik_x_twitter_scraper": ("https://github.com/Xquik-dev/x-twitter-scraper", "de78f187993a6f016c4fa647ba5fa1266afc0fe2"),
     "openai_skills": ("https://github.com/openai/skills", "49f948faa9258a0c61caceaf225e179651397431"),
+    "openai_plugins": ("https://github.com/openai/plugins", "31d70cc1dabdeb08f4e12e9b2209de4d262e7f96"),
     "superpowers_skills": ("https://github.com/obra/superpowers-skills", "cdcd624ad3fd8026deb692e565351854569798dd"),
-    "superpowers_legacy": ("https://github.com/obra/superpowers", "22f0b463e7a5e579904dd6211a520321035526f7"),
+    # Latest reviewed Superpowers release: v7.1.0.
+    "superpowers_legacy": ("https://github.com/obra/superpowers", "522986dabe61efd8bee711a6ffe30df679cf6195"),
     "tavily_skills": ("https://github.com/tavily-ai/skills", "7805c202e844e1542d54a2458dbcec8e08245eef"),
     "matt_pocock_skills": ("https://github.com/mattpocock/skills", "8497ce434abe59d36dc159ef47d46b4f84912c4f"),
     "supabase_agent_skills": ("https://github.com/supabase/agent-skills", "c9be0e931b7930f7d02126d04774d904c381e7d7"),
@@ -58,8 +60,6 @@ SNAPSHOT_DATE = date.today().isoformat()
 SUPERPOWERS = {
     "brainstorming",
     "collision-zone-thinking",
-    "condition-based-waiting",
-    "defense-in-depth",
     "dispatching-parallel-agents",
     "executing-plans",
     "finishing-a-development-branch",
@@ -71,15 +71,11 @@ SUPERPOWERS = {
     "receiving-code-review",
     "remembering-conversations",
     "requesting-code-review",
-    "root-cause-tracing",
     "scale-game",
-    "sharing-skills",
     "simplification-cascades",
     "subagent-driven-development",
     "systematic-debugging",
     "test-driven-development",
-    "testing-anti-patterns",
-    "testing-skills-with-subagents",
     "tracing-knowledge-lineages",
     "using-git-worktrees",
     "using-skills",
@@ -93,12 +89,15 @@ SUPERPOWERS = {
 OPENAI_CURRENT = {
     "figma": "skills/.curated/figma",
     "figma-implement-design": "skills/.curated/figma-implement-design",
-    "jupyter-notebook": "skills/.curated/jupyter-notebook",
     "screenshot": "skills/.curated/screenshot",
     "security-best-practices": "skills/.curated/security-best-practices",
     "security-ownership-map": "skills/.curated/security-ownership-map",
     "security-threat-model": "skills/.curated/security-threat-model",
     "vercel-deploy": "skills/.curated/vercel-deploy",
+}
+
+OPENAI_PLUGIN_CURRENT = {
+    "jupyter-notebook": "plugins/data-analytics/skills/jupyter-notebooks",
 }
 
 TAVILY_SKILLS = {
@@ -315,7 +314,7 @@ PLAYWRIGHT_SKILLS = {
     "playwright-cli": (
         "playwright_cli",
         "skills/playwright-cli",
-        "The current `@playwright/cli@0.1.24` npm package ships this cross-client browser-automation workflow; its bundled references are kept together and refreshed from the exact release pin.",
+        "The current `@playwright/cli@0.1.26` npm package ships this cross-client browser-automation workflow; its bundled references are kept together and refreshed from the exact release pin.",
     ),
     "playwright-component-testing": (
         "playwright",
@@ -427,7 +426,10 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 retained as a catalog-local snapshot; it is not presented as current upstream
 content. Refresh exact mapped paths before importing, preserve third-party
 license text, and do not publish local machine paths or project-specific source
-locations.
+locations. The `openai/skills` repository is deprecated; its retained skills
+are historical snapshots. Current OpenAI examples are maintained in
+`openai/plugins`, but plugin workflows require a separate portability and
+dependency review before promotion.
 """
     (repo_root / "REFERENCE_SOURCES.md").write_text(content, encoding="utf-8")
 
@@ -534,6 +536,13 @@ def main() -> int:
             "source_path": source_path,
             "reason": "Retained as a reviewed snapshot from the deprecated openai/skills repository; current OpenAI plugin skills are not assumed to be drop-in replacements.",
             "status": "snapshot",
+        }
+    for name, source_path in OPENAI_PLUGIN_CURRENT.items():
+        refs[name] = {
+            "source_repo": "https://github.com/openai/plugins",
+            "source_commit": SOURCE_COMMITS["openai_plugins"][1],
+            "source_path": source_path,
+            "reason": "Adapted from the current OpenAI Plugins Jupyter workflow while retaining cross-client scaffolding and separating optional plugin-specific data and tools.",
         }
     for name, (source_path, reason) in TAVILY_SKILLS.items():
         refs[name] = {

@@ -62,6 +62,28 @@ class DownstreamRootValidationTests(unittest.TestCase):
         """
         self.assertFalse(VALIDATOR.has_profile_derived_downstream_roots(script))
 
+    def test_requires_exact_destination_allowlist(self) -> None:
+        script = r"""
+        function Assert-ApprovedDownstreamRoot {
+            if ($normalizedAllowedRoots -contains $normalizedTarget) {
+                return
+            }
+        }
+        """
+        self.assertTrue(VALIDATOR.has_exact_downstream_root_allowlist(script))
+
+    def test_rejects_arbitrary_descendants_of_global_roots(self) -> None:
+        script = r"""
+        function Assert-ApprovedDownstreamRoot {
+            foreach ($allowedRoot in $script:allowedDownstreamRoots) {
+                if ($normalizedTarget.StartsWith("$normalizedAllowed\")) {
+                    return
+                }
+            }
+        }
+        """
+        self.assertFalse(VALIDATOR.has_exact_downstream_root_allowlist(script))
+
 
 class McpSectionValidationTests(unittest.TestCase):
     def test_accepts_no_mcp_manual_fallback(self) -> None:

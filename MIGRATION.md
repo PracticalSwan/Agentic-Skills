@@ -47,16 +47,19 @@ source licenses and attribution when content is moved.
 
 When retiring a catalog name, migrate useful content and licensing first,
 update cross-references and source records, and add only the exact retired
-folder to the sync cleanup list.
+folder or file to the sync reporting list.
 
 ## Sync compatibility
 
-The parent catalog is authoritative. Sync only to the three approved
-user-global skill roots through `scripts/sync-skills.ps1`. Project-specific
-skill directories are not downstream targets. The script preserves unknown
-personal skills and host-managed content while pruning only reviewed retired
-catalog folders. It syncs only top-level skills in the Git index; stage new
-catalog folders first. Untracked and ignored personal overlays are excluded.
+The parent catalog is authoritative. Use `scripts/sync-skills.ps1` for the
+three approved user-global destinations; project-specific folders are excluded.
+The script copies Git-indexed files, overwrites matching managed files, retains
+other extras, and reports stale folders and exact allowlisted retired files
+inside active skills. It deletes neither files nor folders. It skips
+Codex-system-managed names in both Codex roots and retains their Claude copies.
+Review `-WhatIf` output and target roots before syncing. Global retirement uses
+the host's reviewed maintenance flow. Stage new skills first; untracked and
+ignored overlays stay outside the source set.
 
 Codex system-managed skills and protected Codex-only overlays stay outside the
 shared catalog and shared mirrors. The Blender workflow suite is maintained in
@@ -66,10 +69,11 @@ to the registry and must not be treated as maintained imports. The custom
 `raw-scan-to-aaa-preserve-texture` skill remains a catalog-local snapshot with
 its own license and attribution.
 
-Codex user skills are commonly loaded from `.agents/skills`; `.codex/skills`
-remains a compatibility location. Codex detects skill changes automatically;
-restart only when an update does not appear. For Copilot, choose the personal or
-project skill root supported by the active surface.
+The current Codex guide documents `.agents/skills`; this catalog also maintains
+`.codex/skills` as a configured local legacy mirror. Treat `.agents/skills` as
+the documented Codex location. Codex detects changes automatically; restart
+only if an update does not appear. For Copilot, use the skill root supported
+by the active surface.
 
 ## Rollback
 

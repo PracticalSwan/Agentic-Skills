@@ -15,8 +15,9 @@ useful across clients and easy to verify.
 
 1. Confirm the task is not already covered by a maintained skill.
 2. Prefer a canonical upstream source over discovery catalogs or plugin
-   snapshots. For child-only skills, inspect only the user's global `.codex`,
-   `.agents`, and `.claude` skill roots.
+   snapshots. Inspect child-only skills only in the user's global `.codex` and
+   `.claude` roots; `.agents` is a downstream sync destination. Exclude
+   project-specific roots.
 3. Review the exact upstream skill path and its supporting files at a pinned
    revision. Import or refresh only material changes relevant to that mapping.
 4. Preserve applicable licenses, provenance, security safeguards, and
@@ -31,16 +32,10 @@ useful across clients and easy to verify.
 7. Generate the public catalog index and update the relevant root
    documentation.
 
-Codex plugin skills are candidates only when they are self-contained,
-portable, materially useful, and distinct from existing catalog workflows.
-Avoid importing whole plugin bundles or skills that depend on unverified host
-tools.
-
-Codex plugin skills are candidates only when they are self-contained,
-portable, materially useful, and distinct from existing catalog workflows.
-Review current package files and exact dependencies before importing a
-candidate. Never promote protected Codex-only overlays or host-managed skills,
-and do not infer skill usage from an installed plugin alone.
+Consider a Codex plugin skill only when it is self-contained, portable,
+materially useful, and distinct from the catalog. Inspect its exact package
+files and dependencies; exclude host-managed skills and protected overlays.
+Do not infer skill usage from plugin installation alone.
 
 ## Validate and sync
 
@@ -64,10 +59,14 @@ the allowlisted script:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-skills.ps1
 ```
 
-Compare the parent inventory with the downstream mirrors and verify hashes for
-maintained skill content. Sync reads top-level skill folders in the Git index;
-stage new catalog skills first. Preserve unknown personal skills and
-host-managed folders. Never sync to project-specific skill roots.
+Compare source-file hashes with the downstream mirrors and verify inventory.
+Sync reads top-level skill folders in the Git index; stage new catalog skills
+first. The script overwrites matching managed files, retains other extras, and
+reports stale folders plus exact allowlisted retired files for review. It does
+not delete files or folders. Inspect `-WhatIf` output and destination roots
+before syncing. Use the host's reviewed maintenance flow for global retirement.
+Preserve unknown personal skills and host-managed folders. Never sync to
+project-specific roots.
 
 Blender workflows are maintained in this catalog with each skill's shared
 references and license bundled for standalone installs. Preserve the custom
@@ -75,9 +74,10 @@ references and license bundled for standalone installs. Preserve the custom
 
 ## Documentation and publication
 
-Update the README, agent instructions, Claude notes, lessons, contributor
-guide, changelog, and source index when their content changes. Update
-`MIGRATION.md` when compatibility or sync behavior changes.
+Update only affected documentation. Keep shared rules in [AGENTS.md](AGENTS.md),
+release history in [CHANGELOG.md](CHANGELOG.md), and provenance in
+[REFERENCE_SOURCES.md](REFERENCE_SOURCES.md). Update [MIGRATION.md](MIGRATION.md)
+for compatibility or sync changes.
 
 Do not publish a change while validation fails, privacy or provenance issues
 remain, or the final diff includes unrelated files. Do not rewrite published

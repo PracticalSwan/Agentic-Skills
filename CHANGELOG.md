@@ -21,6 +21,16 @@
   indexed skill folders only.
 - Updated skill-maintenance documentation for current Codex, Copilot, and
   Claude Code locations and the recommended 500-line main-file limit.
+- Compacted shared agent documentation, clarified `.codex` and `.claude` as
+  child-skill sources, and corrected the documented Codex skill-guide URL.
+- Removed a dead Blender-overlay updater reference; protected local overlays
+  remain outside catalog promotion and shared sync.
+- Documented sync replacement and retirement effects, requiring target review
+  and the host's approved recovery and authorization process.
+- Refreshed copied official Superpowers against v7.1.0 and retired six
+  standalone workflows consolidated or removed upstream.
+- Marked `openai/skills` imports as deprecated-source snapshots and refreshed
+  Codex/Claude agent discovery guidance against current client formats.
 
 ### Fixed
 
@@ -32,6 +42,10 @@
   reparse-point paths; limited downstream sources to Git-indexed catalog
   folders so local and untracked overlays are not copied; added tests for
   staged-only catalog generation.
+- Changed downstream sync to merge only indexed source files, verify copied
+  hashes, retain extra files, skip Codex-system-managed duplicates in Codex
+  roots, and report exact retired-file and stale-folder candidates without
+  deleting downstream files or folders.
 
 ## 2026-11-16 Catalog maintenance
 

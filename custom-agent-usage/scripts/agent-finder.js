@@ -1,238 +1,368 @@
+#!/usr/bin/env node
+'use strict';
+
 /**
- * Custom Agent Finder
+ * List likely VS Code Copilot and Claude Code custom-agent files.
  *
- * This script helps you discover, inspect, and use custom agents
- * defined in the local Claude and VS Code Insiders agent directories.
- *
- * Usage: node scripts/agent-finder.js [extra-directory ...]
+ * Usage: node agent-finder.js [additional-root ...]
+ * Run from a workspace root to inspect workspace and user-level defaults.
+ * This dependency-free helper reads only simple YAML scalar frontmatter; it is
+ * an inventory aid, not a YAML validator or a client's invocation authority.
  */
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
-const APPDATA = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-const DEFAULT_SEARCH_ROOTS = [
-  {
-    label: 'Claude agents',
-    dir: path.join(os.homedir(), '.claude', 'agents')
-  },
-  {
-    label: 'VS Code Insiders prompts',
-    dir: path.join(APPDATA, 'Code - Insiders', 'User', 'prompts')
-  }
-];
+const SKIPPED_DIRECTORIES = new Set(['.git', 'build', 'dist', 'node_modules']);
 
-/**
- * Extract frontmatter from a markdown file.
- */
-function extractFrontmatter(filePath) {
-  const content = fs.readFileSync(filePath, 'utf8');
-  const frontmatterMatch = content.match(/^---\n(.*?)\n---/s);
-
-  if (!frontmatterMatch) {
-    return null;
-  }
-
-  const frontmatter = {};
-  const lines = frontmatterMatch[1].split('\n');
-
-  for (const line of lines) {
-    const match = line.match(/^(\w+(?:-\w+)*):\s*(.+)$/);
-    if (!match) {
-      continue;
+function getDefaultSearchRoots(cwd = process.cwd(), home = os.homedir()) {
+  return [
+    {
+      label: 'Copilot workspace agents',
+      client: 'Copilot',
+      dir: path.resolve(cwd, '.github', 'agents'),
+      extensions: ['.agent.md', '.md']
+    },
+    {
+      label: 'Claude Code workspace agents',
+      client: 'Claude Code',
+      dir: path.resolve(cwd, '.claude', 'agents'),
+      extensions: ['.md']
+    },
+    {
+      label: 'Copilot user agents',
+      client: 'Copilot',
+      dir: path.resolve(home, '.copilot', 'agents'),
+      extensions: ['.agent.md', '.md']
+    },
+    {
+      label: 'Claude Code user agents',
+      client: 'Claude Code',
+      dir: path.resolve(home, '.claude', 'agents'),
+      extensions: ['.md']
     }
-
-    const key = match[1];
-    let value = match[2].trim();
-
-    if ((value.startsWith('"') && value.endsWith('"')) ||
-        (value.startsWith("'") && value.endsWith("'"))) {
-      value = value.slice(1, -1);
-    }
-
-    if (value === 'true') {
-      value = true;
-    } else if (value === 'false') {
-      value = false;
-    }
-
-    frontmatter[key] = value;
-  }
-
-  return frontmatter;
+  ];
 }
 
-/**
- * Build the agent search roots.
- */
-function getSearchRoots() {
-  const extraDirs = process.argv.slice(2).map((dir) => ({
-    label: `Extra: ${path.resolve(dir)}`,
-    dir: path.resolve(dir)
-  }));
-
-  return [...DEFAULT_SEARCH_ROOTS, ...extraDirs];
+function getSearchRoots(extraDirectories = process.argv.slice(2), options = {}) {
+  const roots = getDefaultSearchRoots(options.cwd, options.home);
+  for (const directory of extraDirectories) {
+    roots.push({
+      label: 'Additional root',
+      client: 'Unknown client',
+      dir: path.resolve(directory),
+      extensions: ['.agent.md', '.md']
+    });
+  }
+  return roots;
 }
 
-/**
- * Find all .agent.md files in the configured directories.
- */
-async function findAgentFiles(searchRoots) {
-  const results = [];
+function isMissingError(error) {
+  return error && error.code === 'ENOENT';
+}
 
-  for (const root of searchRoots) {
-    if (!fs.existsSync(root.dir)) {
-      results.push({ ...root, exists: false, files: [] });
-      continue;
+function addError(errors, location, message, code) {
+  errors.push({ location, message, code: code || 'ERROR' });
+}
+
+/** Reject symlinks/junctions at any component of a search root. */
+function inspectRootPath(rootPath, errors) {
+  const absolutePath = path.resolve(rootPath);
+  const parsed = path.parse(absolutePath);
+  const components = absolutePath.slice(parsed.root.length)
+    .split(path.sep)
+    .filter(Boolean);
+  let current = parsed.root;
+
+  for (const component of components) {
+    current = path.join(current, component);
+    let stat;
+    try {
+      stat = fs.lstatSync(current);
+    } catch (error) {
+      if (isMissingError(error)) return { exists: false, path: absolutePath };
+      addError(errors, current, `Cannot inspect root path: ${error.message}`, error.code);
+      return { exists: true, invalid: true, path: absolutePath };
     }
 
-    const files = findAgentFilesInDirectory(root.dir);
-
-    results.push({ ...root, exists: true, files: files.sort() });
+    if (stat.isSymbolicLink()) {
+      addError(errors, current, 'Search roots through symlinks or junctions are skipped.', 'SYMLINK_ROOT');
+      return { exists: true, invalid: true, path: absolutePath };
+    }
   }
 
-  return results;
+  let stat;
+  try {
+    stat = fs.lstatSync(absolutePath);
+  } catch (error) {
+    if (isMissingError(error)) return { exists: false, path: absolutePath };
+    addError(errors, absolutePath, `Cannot inspect root: ${error.message}`, error.code);
+    return { exists: true, invalid: true, path: absolutePath };
+  }
+
+  if (!stat.isDirectory()) {
+    addError(errors, absolutePath, 'Search root is not a directory.', 'NOT_DIRECTORY');
+    return { exists: true, invalid: true, path: absolutePath };
+  }
+
+  return { exists: true, invalid: false, path: absolutePath };
 }
 
-/**
- * Recursively find .agent.md files without external dependencies.
- */
-function findAgentFilesInDirectory(rootDir) {
-  const files = [];
-  const skippedDirs = new Set(['node_modules', '.git', 'dist', 'build']);
+function supportedFile(name, extensions) {
+  const lowerName = name.toLowerCase();
+  return extensions.some((extension) => lowerName.endsWith(extension.toLowerCase()));
+}
 
-  function walk(currentDir) {
-    const entries = fs.readdirSync(currentDir, { withFileTypes: true });
+function canonicalPath(filePath) {
+  const realPath = fs.realpathSync(filePath);
+  const normalized = path.normalize(realPath);
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+}
+
+function scanRoot(root, errors) {
+  const checked = inspectRootPath(root.dir, errors);
+  const result = { ...root, dir: checked.path, exists: checked.exists, files: [] };
+  if (!checked.exists || checked.invalid) return result;
+
+  const found = new Set();
+  function walk(directory) {
+    let entries;
+    try {
+      entries = fs.readdirSync(directory, { withFileTypes: true });
+    } catch (error) {
+      addError(errors, directory, `Cannot scan directory: ${error.message}`, error.code);
+      return;
+    }
 
     for (const entry of entries) {
-      const fullPath = path.join(currentDir, entry.name);
+      const fullPath = path.join(directory, entry.name);
+      if (entry.isSymbolicLink()) continue;
 
       if (entry.isDirectory()) {
-        if (!skippedDirs.has(entry.name)) {
-          walk(fullPath);
-        }
+        if (!SKIPPED_DIRECTORIES.has(entry.name.toLowerCase())) walk(fullPath);
         continue;
       }
 
-      if (entry.isFile() && entry.name.endsWith('.agent.md')) {
-        files.push(fullPath);
+      if (!entry.isFile() || !supportedFile(entry.name, root.extensions)) continue;
+      try {
+        const key = canonicalPath(fullPath);
+        if (!found.has(key)) {
+          found.add(key);
+          result.files.push(fullPath);
+        }
+      } catch (error) {
+        addError(errors, fullPath, `Cannot resolve file path: ${error.message}`, error.code);
       }
     }
   }
 
-  walk(rootDir);
-  return files;
+  walk(checked.path);
+  result.files.sort((left, right) => left.localeCompare(right));
+  return result;
 }
 
-/**
- * Get agent information from a .agent.md file.
- */
-function getAgentInfo(filePath, source) {
-  const frontmatter = extractFrontmatter(filePath);
-
-  if (!frontmatter) {
-    return {
-      source,
-      path: filePath,
-      name: path.basename(filePath).replace('.agent.md', ''),
-      description: null,
-      invocable: false,
-      tools: []
-    };
+function parseSimpleScalar(value) {
+  let text = value.trim();
+  if (!text || text === '|' || text === '>' || text.startsWith('[') || text.startsWith('{')) {
+    return { supported: false };
   }
 
+  if (text.startsWith('"')) {
+    try {
+      const parsed = JSON.parse(text);
+      return typeof parsed === 'string' ? { supported: true, value: parsed } : { supported: false };
+    } catch (_) {
+      return { supported: false };
+    }
+  }
+
+  if (text.startsWith("'")) {
+    if (!text.endsWith("'") || text.length < 2) return { supported: false };
+    text = text.slice(1, -1).replace(/''/g, "'");
+    return { supported: true, value: text };
+  }
+
+  text = text.replace(/\s+#.*$/, '').trim();
+  if (!text) return { supported: false };
+  return { supported: true, value: text };
+}
+
+/** Parse only known, single-line scalar fields; ignore other YAML constructs. */
+function parseFrontmatter(content) {
+  const normalized = content.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+  const match = normalized.match(/^---\n([\s\S]*?)\n---(?:\n|$)/);
+  if (!match) return null;
+
+  const stringFields = new Set(['name', 'description', 'model', 'target']);
+  const booleanFields = new Set(['user-invocable', 'disable-model-invocation']);
+  const values = {};
+
+  for (const line of match[1].split('\n')) {
+    const field = line.match(/^([A-Za-z0-9_-]+):(?:\s+|$)(.*)$/);
+    if (!field) continue;
+    const key = field[1];
+    if (!stringFields.has(key) && !booleanFields.has(key)) continue;
+    const parsed = parseSimpleScalar(field[2]);
+    if (!parsed.supported) continue;
+
+    if (booleanFields.has(key)) {
+      if (parsed.value === 'true') values[key] = true;
+      if (parsed.value === 'false') values[key] = false;
+    } else {
+      values[key] = parsed.value;
+    }
+  }
+
+  return values;
+}
+
+function extractFrontmatter(filePath) {
+  return parseFrontmatter(fs.readFileSync(filePath, 'utf8'));
+}
+
+function defaultFileName(filePath) {
+  const basename = path.basename(filePath);
+  return basename.replace(/\.agent\.md$/i, '').replace(/\.md$/i, '');
+}
+
+function getAgentInfo(filePath, source, errors = []) {
+  let frontmatter;
+  try {
+    frontmatter = extractFrontmatter(filePath);
+  } catch (error) {
+    addError(errors, filePath, `Cannot read candidate file: ${error.message}`, error.code);
+    return null;
+  }
+
+  const client = source.client || 'Unknown client';
+  const name = frontmatter && frontmatter.name;
+  const description = frontmatter && frontmatter.description;
+  const isClaude = client === 'Claude Code';
+  const invocationStatus = isClaude
+    ? 'Client-specific: Claude uses name/description; confirm delegation in its transcript.'
+    : client === 'Copilot'
+      ? (frontmatter && frontmatter['disable-model-invocation'] === true
+        ? 'Blocked by disable-model-invocation: true.'
+        : 'Not blocked by the documented default; confirm the active harness and tools.')
+      : 'Unknown: confirm the active client, configuration, and tool activity.';
+
+  const problems = [];
+  if (isClaude && !name) problems.push('Claude requires name');
+  if ((isClaude || client === 'Copilot') && !description) problems.push('description missing');
+
   return {
-    source,
+    client,
+    source: source.label,
     path: filePath,
-    name: frontmatter.name || path.basename(filePath).replace('.agent.md', ''),
-    description: frontmatter.description || null,
-    invocable: frontmatter['disable-model-invocation'] === false,
-    tools: frontmatter.tools || []
+    name: name || (isClaude ? null : defaultFileName(filePath)),
+    description: description || null,
+    target: (frontmatter && frontmatter.target) || null,
+    model: (frontmatter && frontmatter.model) || null,
+    userInvocable: frontmatter && frontmatter['user-invocable'],
+    disableModelInvocation: frontmatter && frontmatter['disable-model-invocation'],
+    invocationStatus,
+    problems
   };
 }
 
-/**
- * Display agent information in a formatted table.
- */
-function displayAgents(searchResults, agents) {
-  console.log('\nSEARCH ROOTS:\n');
-  for (const result of searchResults) {
-    const status = result.exists ? `FOUND (${result.files.length} agent file(s))` : 'MISSING';
-    console.log(`- ${result.label}: ${result.dir} -> ${status}`);
-  }
-  console.log();
+function findAgentFiles(searchRoots) {
+  const errors = [];
+  const results = searchRoots.map((root) => scanRoot(root, errors));
+  const entriesByPath = new Map();
 
-  if (agents.length === 0) {
-    console.log('No custom agents found in the configured directories.\n');
-    console.log('Create *.agent.md files in one of the discovery roots above.');
-    return;
-  }
-
-  console.log('='.repeat(110));
-  console.log('CUSTOM AGENTS');
-  console.log('='.repeat(110) + '\n');
-
-  const invocable = agents.filter((agent) => agent.invocable);
-  const nonInvocable = agents.filter((agent) => !agent.invocable);
-
-  if (invocable.length > 0) {
-    console.log('INVOCABLE AGENTS (can be used with runSubagent):\n');
-    console.log('Agent Name'.padEnd(35) + 'Source'.padEnd(30) + 'Description');
-    console.log('-'.repeat(110));
-
-    for (const agent of invocable) {
-      const desc = agent.description || '(no description)';
-      console.log(
-        agent.name.padEnd(35) +
-        agent.source.padEnd(30) +
-        desc.substring(0, 34)
-      );
+  for (const result of results) {
+    for (const filePath of result.files) {
+      let key;
+      try {
+        key = canonicalPath(filePath);
+      } catch (error) {
+        addError(errors, filePath, `Cannot resolve candidate file: ${error.message}`, error.code);
+        continue;
+      }
+      const existing = entriesByPath.get(key);
+      if (existing) {
+        if (!existing.sources.some((source) => source.label === result.label && source.client === result.client)) {
+          existing.sources.push(result);
+        }
+      } else {
+        entriesByPath.set(key, { filePath, sources: [result] });
+      }
     }
-    console.log();
   }
 
-  if (nonInvocable.length > 0) {
-    console.log('NON-INVOCABLE AGENTS (disable-model-invocation: true):\n');
-    console.log('Agent Name'.padEnd(35) + 'Source'.padEnd(30) + 'Description');
-    console.log('-'.repeat(110));
-
-    for (const agent of nonInvocable) {
-      const desc = agent.description || '(no description)';
-      console.log(
-        agent.name.padEnd(35) +
-        agent.source.padEnd(30) +
-        desc.substring(0, 34)
-      );
+  const agents = [];
+  for (const entry of entriesByPath.values()) {
+    const source = entry.sources.find((item) => item.client !== 'Unknown client') || entry.sources[0];
+    const info = getAgentInfo(entry.filePath, source, errors);
+    if (info) {
+      info.alsoFoundIn = entry.sources.slice(1).map((item) => item.label);
+      agents.push(info);
     }
-    console.log();
+  }
+  agents.sort((left, right) => String(left.name || '').localeCompare(String(right.name || '')));
+  return { results, agents, errors };
+}
+
+function displayResults(inventory, output = console) {
+  output.log('CUSTOM AGENT SEARCH ROOTS');
+  for (const root of inventory.results) {
+    const status = root.exists ? `${root.files.length} candidate file(s)` : 'missing';
+    output.log(`- ${root.label}: ${root.dir} (${status})`);
   }
 
-  if (invocable.length > 0) {
-    console.log('USAGE EXAMPLE:\n');
-    console.log('runSubagent({');
-    console.log(`  agentName: "${invocable[0].name}",`);
-    console.log('  description: "Brief task description",');
-    console.log('  prompt: "Detailed instructions for the agent..."');
-    console.log('});\n');
+  if (inventory.agents.length === 0) {
+    output.log('\nNo candidate agent files found.');
+  } else {
+    output.log('\nCANDIDATES');
+    for (const agent of inventory.agents) {
+      output.log(`- ${agent.name || '(missing required name)'} [${agent.client}]`);
+      output.log(`  Path: ${agent.path}`);
+      output.log(`  Description: ${agent.description || '(not parsed)'}`);
+      output.log(`  Invocation: ${agent.invocationStatus}`);
+      if (agent.problems.length) output.log(`  Check: ${agent.problems.join('; ')}`);
+      if (agent.alsoFoundIn.length) output.log(`  Also found in: ${agent.alsoFoundIn.join(', ')}`);
+    }
+  }
+
+  if (inventory.errors.length) {
+    output.error('\nSEARCH ERRORS');
+    for (const error of inventory.errors) {
+      output.error(`- ${error.location} [${error.code}]: ${error.message}`);
+    }
   }
 }
 
-/**
- * Main function.
- */
-async function main() {
-  console.log('Searching for custom agents...\n');
-  console.log('The VS Code Insiders prompts folder may also contain .prompt.md and .instructions.md files.');
-  console.log('This script only loads *.agent.md because those are the subagent definitions.\n');
+function main(args = process.argv.slice(2), output = console, options = {}) {
+  if (args.includes('--help') || args.includes('-h')) {
+    output.log('Usage: node agent-finder.js [additional-root ...]');
+    output.log('Run from a workspace root. Missing defaults are normal; scan errors return exit code 1.');
+    return 0;
+  }
 
-  const searchRoots = getSearchRoots();
-  const searchResults = await findAgentFiles(searchRoots);
-  const agents = searchResults
-    .flatMap((result) => result.files.map((filePath) => getAgentInfo(filePath, result.label)))
-    .sort((left, right) => left.name.localeCompare(right.name));
-
-  displayAgents(searchResults, agents);
+  const inventory = findAgentFiles(getSearchRoots(args, options));
+  displayResults(inventory, output);
+  return inventory.errors.length ? 1 : 0;
 }
 
-main().catch(console.error);
+if (require.main === module) {
+  try {
+    process.exitCode = main();
+  } catch (error) {
+    console.error(`Agent discovery failed: ${error.stack || error.message}`);
+    process.exitCode = 1;
+  }
+}
+
+module.exports = {
+  extractFrontmatter,
+  findAgentFiles,
+  getAgentInfo,
+  getDefaultSearchRoots,
+  getSearchRoots,
+  inspectRootPath,
+  main,
+  parseFrontmatter,
+  scanRoot,
+  supportedFile
+};

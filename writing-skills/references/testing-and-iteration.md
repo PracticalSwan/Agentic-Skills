@@ -20,7 +20,7 @@ Different skill types need different test approaches:
 
 ### Technique Skills (how-to guides)
 
-**Examples:** condition-based-waiting, root-cause-tracing, defensive-programming
+**Examples:** systematic-debugging, test-driven-development, documentation-verification
 
 **Test with:**
 - Application scenarios: Can they apply the technique correctly?
@@ -68,6 +68,11 @@ Different skill types need different test approaches:
 
 ## Bulletproofing Skills Against Rationalization
 
+Use prohibition-based bulletproofing only when a baseline test shows that an
+agent knows a rule but skips it under pressure. For output-shape or omission
+failures, use the positive recipe or structural contract in the main skill's
+**Match the Form to the Failure** section.
+
 Skills that enforce discipline (like TDD) need to resist rationalization. Agents are smart and will find loopholes when under pressure.
 
 **Psychology note:** Understanding WHY persuasion techniques work helps you apply them systematically. See persuasion-principles.md for research foundation (Cialdini, 2021; Meincke et al., 2025) on authority, commitment, scarcity, social proof, and unity principles.
@@ -78,19 +83,21 @@ Don't just state the rule - forbid specific workarounds:
 
 <Bad>
 ```markdown
-Write code before test? Delete it.
+Write implementation before the baseline test? Do not publish it; preserve the
+current baseline and restart the test-first cycle in task-owned working files.
 ```
 </Bad>
 
 <Good>
 ```markdown
-Write code before test? Delete it. Start over.
+Write implementation before the baseline test? Do not publish it. Preserve the
+existing baseline and restart in task-owned working files.
 
 **No exceptions:**
 - Don't keep it as "reference"
 - Don't "adapt" it while writing tests
-- Don't look at it
-- Delete means delete
+- Keep any draft separate from the preserved baseline
+- Do not overwrite or remove user-owned files to satisfy the rule
 ```
 </Good>
 
@@ -129,15 +136,16 @@ Make it easy for agents to self-check when rationalizing:
 - "It's about spirit not ritual"
 - "This is different because..."
 
-**All of these mean: Delete code. Start over with TDD.**
+**All of these mean: stop the unverified change, preserve the known baseline,
+and restart the test-first cycle in a separate, task-owned draft.**
 ```
 
 ### Update CSO for Violation Symptoms
 
-Add to when_to_use: symptoms of when you're ABOUT to violate the rule:
+Add violation symptoms to the skill's `description` field:
 
 ```yaml
-when_to_use: when implementing any feature or bugfix, before writing implementation code
+description: Use when implementing any feature or bug fix before writing implementation code.
 ```
 
 ## RED-GREEN-REFACTOR for Skills
@@ -163,7 +171,25 @@ Run same scenarios WITH skill. Agent should now comply.
 
 Agent found new rationalization? Add explicit counter. Re-test until bulletproof.
 
-**See skills/testing-skills-with-subagents for:**
+### Micro-Test Wording Before Full Scenarios
+
+Before a costly pressure test, check behavior-shaping wording with fresh
+contexts. Use an authorized model API or the active client's subagent tool when
+available; otherwise record that this check was unavailable.
+
+1. Test the full realistic context, not the sentence in isolation.
+2. Include a no-guidance control. If it does not show the failure, stop and do
+   not add guidance for that failure.
+3. Use at least five runs per wording variant when feasible; a single response
+   is not reliable evidence.
+4. Read each flagged result manually to separate actual failures from quoted
+   examples or template echoes.
+5. Track variance. Divergent interpretations indicate the wording needs work.
+
+Micro-tests check wording; they do not replace pressure scenarios for
+discipline-enforcing skills.
+
+See [testing-skills-with-subagents.md](../testing-skills-with-subagents.md) for:
 - How to write pressure scenarios
 - Pressure types (time, sunk cost, authority, exhaustion)
 - Plugging holes systematically
@@ -175,7 +201,8 @@ Agent found new rationalization? Add explicit counter. Re-test until bulletproof
 
 ## Skill Creation Checklist (TDD Adapted)
 
-**IMPORTANT: Use TodoWrite to create todos for EACH checklist item below.**
+Create a checklist appropriate to the task. Use a todo tool only when the
+active client provides one and the task benefits from tracking separate items.
 
 **RED Phase - Write Failing Test:**
 - [ ] Create pressure scenarios (3+ combined pressures for discipline skills)
@@ -183,12 +210,15 @@ Agent found new rationalization? Add explicit counter. Re-test until bulletproof
 - [ ] Identify patterns in rationalizations/failures
 
 **GREEN Phase - Write Minimal Skill:**
-- [ ] Name describes what you DO or core insight
-- [ ] YAML frontmatter with rich when_to_use (include symptoms!)
+- [ ] `name` uses lowercase letters, digits, and single hyphens, matches the folder, and is at most 64 characters
+- [ ] YAML frontmatter follows the Agent Skills specification and catalog rules
+- [ ] `description` is at most 1,024 characters, starts with "Use when...", states triggers and symptoms only, and is third person
 - [ ] Keywords throughout for search (errors, symptoms, tools)
 - [ ] Clear overview with core principle
 - [ ] Address specific baseline failures identified in RED
-- [ ] Code inline OR @link to separate file
+- [ ] Choose a prohibition, recipe, structural slot, or conditional that matches the failure type
+- [ ] Micro-test behavior-shaping wording against a no-guidance control; use 5+ runs per variant when feasible
+- [ ] Code is inline or linked to a local supporting file
 - [ ] One excellent example (not multi-language)
 - [ ] Run scenarios WITH skill - verify agents now comply
 
@@ -207,5 +237,5 @@ Agent found new rationalization? Add explicit counter. Re-test until bulletproof
 - [ ] Supporting files only for tools or heavy reference
 
 **Deployment:**
-- [ ] Commit skill to git and push to your fork (if configured)
+- [ ] Follow the source repository's validation, sync, and publication rules; do not assume commit or push is authorized
 - [ ] Consider contributing back via PR (if broadly useful)

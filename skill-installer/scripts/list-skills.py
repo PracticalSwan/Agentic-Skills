@@ -11,8 +11,6 @@ import urllib.error
 
 from github_utils import github_api_contents_url, github_request
 
-DEFAULT_REPO = "openai/skills"
-DEFAULT_PATH = "skills/.curated"
 DEFAULT_REF = "main"
 
 
@@ -32,18 +30,18 @@ def _request(url: str) -> bytes:
     return github_request(url, "codex-skill-list")
 
 
-def _codex_home() -> str:
-    return os.environ.get("CODEX_HOME", os.path.expanduser("~/.codex"))
-
-
 def _installed_skills(installed_root: str | None = None) -> set[str]:
-    root = os.path.expanduser(installed_root) if installed_root else os.path.join(_codex_home(), "skills")
+    root = (
+        os.path.expanduser(installed_root)
+        if installed_root
+        else os.path.join(os.path.expanduser("~"), ".agents", "skills")
+    )
     if not os.path.isdir(root):
         return set()
     entries = set()
     for name in os.listdir(root):
         path = os.path.join(root, name)
-        if os.path.isdir(path):
+        if os.path.isdir(path) and os.path.isfile(os.path.join(path, "SKILL.md")):
             entries.add(name)
     return entries
 
@@ -59,20 +57,29 @@ def _list_skills(repo: str, path: str, ref: str) -> list[str]:
                 f"https://github.com/{repo}/tree/{ref}/{path}"
             ) from exc
         raise ListError(f"Failed to fetch skills: HTTP {exc.code}") from exc
-    data = json.loads(payload.decode("utf-8"))
+    try:
+        data = json.loads(payload.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ListError("Unexpected skills listing response.") from exc
     if not isinstance(data, list):
         raise ListError("Unexpected skills listing response.")
-    skills = [item["name"] for item in data if item.get("type") == "dir"]
+    skills = [
+        item["name"]
+        for item in data
+        if isinstance(item, dict)
+        and item.get("type") == "dir"
+        and isinstance(item.get("name"), str)
+    ]
     return sorted(skills)
 
 
 def _parse_args(argv: list[str]) -> Args:
     parser = argparse.ArgumentParser(description="List skills.")
-    parser.add_argument("--repo", default=DEFAULT_REPO)
+    parser.add_argument("--repo", required=True, help="GitHub repository in owner/repo form")
     parser.add_argument(
         "--path",
-        default=DEFAULT_PATH,
-        help="Repo path to list (default: skills/.curated)",
+        required=True,
+        help="Repository path containing skill directories",
     )
     parser.add_argument("--ref", default=DEFAULT_REF)
     parser.add_argument(
@@ -83,7 +90,7 @@ def _parse_args(argv: list[str]) -> Args:
     )
     parser.add_argument(
         "--installed-root",
-        help="Skill root used for installed annotations (defaults to Codex skills).",
+        help="Skill root used for annotations (defaults to ~/.agents/skills).",
     )
     return parser.parse_args(argv, namespace=Args())
 
@@ -103,7 +110,7 @@ def main(argv: list[str]) -> int:
                 suffix = " (already installed)" if name in installed else ""
                 print(f"{idx}. {name}{suffix}")
         return 0
-    except ListError as exc:
+    except (ListError, OSError, urllib.error.URLError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 

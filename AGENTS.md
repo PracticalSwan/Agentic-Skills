@@ -23,9 +23,9 @@ or scripts.
 - `SKILL.md` defines the workflow. Keep its frontmatter and supporting files
   consistent with the catalog policy below.
 - Add or refresh maintained skills in this repository before syncing copies.
-- Discover child-only skills only in the user's global `.codex`, `.agents`, and
-  `.claude` skill roots. Never scan or sync project-specific roots for this
-  catalog task.
+- Discover child-only skills only in the user's global `.codex` and `.claude`
+  skill roots. `.agents/skills` is a downstream sync destination. Never inspect
+  project-specific roots for this catalog task.
 - Audit a candidate's provenance, activation boundary, portability, licensing,
   overlap, and runtime assumptions before promotion. Use
   `scripts/promote-child-skills.py`, then update the source registry.
@@ -45,32 +45,24 @@ Optional support includes `references/`, `scripts/`, `examples/`, and a license
 when required by the source.
 
 Each `SKILL.md` must follow the [Agent Skills specification](https://agentskills.io/specification).
-See the [Codex skill guide](https://developers.openai.com/codex/skills),
+See the [Codex skill guide](https://learn.chatgpt.com/docs/build-skills),
 [Copilot skill guide](https://docs.github.com/en/copilot/concepts/customizations/agent-skills),
 and [Claude Code skill guide](https://code.claude.com/docs/en/skills) for client paths and extensions.
 
-Use `name` and `description` at the top level. Add optional `license`,
-`compatibility`, `metadata`, or `allowed-tools` only when useful. This catalog
-requires string-valued `version`, `last_updated`, and `tags` under `metadata`.
-Keep `name` equal to the folder name; use a lowercase hyphenated name (maximum
-64 characters), a description of at most 1024 characters, and compatibility
-text of at most 500 characters. Each skill must:
+Use top-level `name` and `description`; `allowed-tools` remains experimental.
+Catalog `metadata` requires string values for `version`, `last_updated`, and
+`tags`. Keep `name` lowercase and hyphenated, equal to its folder, and at most
+64 characters; use only lowercase letters, digits, and single hyphens, with no
+leading, trailing, or consecutive hyphens. Limit descriptions to 1024
+characters and compatibility text to 500. Each skill must explain when it
+applies, provide cross-client guidance and an MCP or no-MCP fallback, put
+`## Verification Protocol` immediately after `## Anti-Patterns`, and end with
+`## Related Skills`.
 
-- use valid YAML frontmatter with `name`, `description`, and catalog `metadata`;
-- explain when the workflow should activate;
-- include cross-client portability guidance and an MCP or no-MCP fallback;
-- include `## Anti-Patterns` followed immediately by
-  `## Verification Protocol`;
-- end with `## Related Skills`.
-
-Keep the main `SKILL.md` under 500 lines where practical; put detailed
-technical material in focused reference files loaded only when needed. Keep
-references one level deep from the skill root. The generated index and
-provenance report use skill folders in the Git index, excluding unstaged
-untracked and ignored personal overlays. Stage new skill folders before
-generating either document. The current Tavily set has six focused skills;
-route companion workflows through local catalog links instead of installing
-duplicate copies.
+Keep `SKILL.md` under 500 lines where practical and references one level deep.
+Put technical detail in focused files loaded only when needed. The generated
+index and provenance report use Git-indexed skill folders; stage new folders
+before generation. Prefer local companion links over duplicate skills.
 
 When an upstream source changes, compare the exact mapped skill paths and
 supporting files. Refresh only relevant content, preserve local security and
@@ -80,11 +72,9 @@ moved.
 
 ## MCP and tool claims
 
-- Name the preferred MCP server explicitly when a skill depends on one.
-- Provide a practical CLI, local-file, browser, or manual fallback.
-- Claim a tool exists only after checking the active tool list or current
-  official documentation.
-- Keep credentials out of prompts, logs, examples, and generated artifacts.
+- Name required MCP servers and verify tool claims against the active tool list
+  or current official documentation. Provide a practical fallback and keep
+  credentials out of prompts, logs, and files.
 
 ## Validation and sync
 
@@ -103,24 +93,23 @@ shared-agent, and Claude skill roots:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-skills.ps1
 ```
 
-The sync script is the destination allowlist. Preserve unknown personal skills,
-Codex system-managed folders, and protected overlays. It syncs only top-level
-skill folders in the Git index; stage new catalog skills first. Untracked and
-ignored personal overlays are excluded. Never sync into a project directory.
-Verify the resulting mirror inventory and hashes after sync.
-
-The sync script prunes exact retired names, including replaced Tavily
-operation skills. Keep a name in its retirement list only while the catalog
-has no active entrypoint for it. Blender skills are maintained here and sync
-with their bundled references and license. Preserve custom skills' attribution.
+The script syncs Git-indexed files, overwrites matching managed files, and
+retains other downstream extras. It skips Codex-system-managed skills in both
+Codex roots and keeps Claude copies. It reports stale folders and exact
+allowlisted retired-file paths found inside active skills for review; it never
+deletes files or folders. Use the host's reviewed maintenance workflow for
+retirement. Inspect `-WhatIf` actions and target roots, then verify source-file
+hashes and mirror inventories. Never sync to a project directory. Catalog
+Blender skills include their references and licenses; preserve custom-skill
+attribution. Keep protected Codex-only overlays out of promotion and shared
+mirrors; refresh them only through a documented owner-managed workflow.
 
 ## Documentation and Git
 
-Update `README.md`, `AGENTS.md`, `CHANGELOG.md`, `CLAUDE.md`, `LESSON.md`,
-`CONTRIBUTING.md`, and `REFERENCE_SOURCES.md` when their facts or workflows
-change. Update `MIGRATION.md` when client or sync compatibility changes.
-
-Inspect the final diff and rerun checks after the last mutation.
+Update only documents affected by a change. Keep release history in
+`CHANGELOG.md`, source provenance in `REFERENCE_SOURCES.md`, and compatibility
+changes in `MIGRATION.md`. Inspect the final diff and rerun affected checks
+after the last edit.
 
 Commit and push automatically when any of these conditions applies:
 

@@ -12,11 +12,12 @@ examples, or scripts where they improve the workflow.
   revisions, and mapped skill paths.
 - [Security policy](SECURITY.md): reporting and safe handling expectations.
 
-The catalog currently contains **347 skills**: 315 maintained workflows and
-32 copied official Superpowers workflows. Machine-local overlays are not part
-of this public inventory. The index and downstream sync use top-level skill
-folders in the Git index; stage new skill folders before generating the index
-or syncing. Untracked and ignored personal overlays are excluded and preserved.
+The generated catalog index is the current inventory. It excludes machine-local
+overlays and other folders outside the Git-indexed source set.
+
+Some imports are pinned historical snapshots. `openai/skills` is deprecated;
+see [source status and revisions](REFERENCE_SOURCES.md) before relying on a
+snapshot as a current upstream workflow.
 
 ## Use a skill
 
@@ -31,27 +32,9 @@ grant permissions, or prove that a connected service call succeeded.
 
 ## Contribute
 
-Edit maintained skills in this repository, keep source and licensing details
-accurate, validate the catalog, then sync only to approved user-global skill
-roots. For a substantial completed change, inspect the scoped diff, then commit
-and push it to the configured GitHub remote after checks pass. The full workflow
-and safety boundaries are in
-[CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
-
-```powershell
-py -3 scripts/validate-skills.py
-py -3 scripts/test_validate_skills.py
-py -3 scripts/test_modernize_skills.py
-py -3 scripts/test-promote-child-skills.py
-py -3 scripts/build-skill-catalog.py
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-skills.ps1
-```
-
-The sync script enforces the three user-global destinations and preserves
-host-managed or unknown personal skills. It syncs only top-level skill folders
-in the Git index; stage new skill folders first. Untracked and ignored personal
-overlays are excluded from the source inventory. Do not use it to deploy into a
-project-specific skill directory.
+To contribute, refresh or add a maintained skill in this repository, verify its
+source and license, and follow the [contributor workflow](CONTRIBUTING.md).
+Shared safety, catalog, sync, and publication rules are in [AGENTS.md](AGENTS.md).
 
 ## Documentation
 

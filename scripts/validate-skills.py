@@ -66,6 +66,25 @@ def has_profile_derived_downstream_roots(sync_script: str) -> bool:
     return "alloweddownstreamroots" in normalized.lower()
 
 
+def has_exact_downstream_root_allowlist(sync_script: str) -> bool:
+    normalized = sync_script.replace("/", "\\")
+    match = re.search(
+        r"function\s+Assert-ApprovedDownstreamRoot\s*\{(.*?)\n\s*\}",
+        normalized,
+        re.IGNORECASE | re.DOTALL,
+    )
+    if match is None:
+        return False
+    body = match.group(1)
+    return bool(
+        re.search(
+            r"\$normalizedAllowedRoots\s+-contains\s+\$normalizedTarget",
+            body,
+            re.IGNORECASE,
+        )
+    ) and not re.search(r"\.StartsWith\s*\(", body, re.IGNORECASE)
+
+
 def strip_yaml_comment(value: str) -> str:
     quote: str | None = None
     escaped = False
@@ -393,6 +412,10 @@ def main() -> int:
     if not has_profile_derived_downstream_roots(sync_script):
         issues.append(
             "scripts/sync-skills.ps1 must derive all three approved downstream roots from the user profile."
+        )
+    if not has_exact_downstream_root_allowlist(sync_script):
+        issues.append(
+            "scripts/sync-skills.ps1 must restrict destinations to exact approved downstream roots."
         )
 
     removed_paths = [

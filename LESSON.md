@@ -35,14 +35,16 @@ Read this file at the start of each session in this repository.
 ## Catalog and provenance
 
 - Keep this repository as the authoring source for maintained skills.
-- Promote child-only skills from global `.codex`, `.agents`, and `.claude`
-  roots only when the task asks for promotion and the exact source passes
-  provenance, license, portability, overlap, and runtime review. Keep system
-  skills and project-specific paths outside the shared catalog.
+- Promote child-only skills only from global `.codex` and `.claude` when the
+  task requests it and exact-source review passes. `.agents` is a downstream
+  mirror, not a promotion source. Exclude system and project-specific skills.
 - Record external provenance against the exact repository, revision, and path.
   Keep personal machine paths and local-only inventory out of public files.
 - Keep copied official Superpowers classified explicitly; folder shape or the
   presence of a changelog is not a reliable classifier.
+- When retiring skills or files, report exact downstream folder and file
+  candidates. The sync script never deletes them; global retirement uses the
+  host's reviewed maintenance workflow.
 - Generate the catalog index from skill folders in the Git index. Stage new
   folders explicitly first; unstaged and ignored personal overlays stay out.
 
@@ -51,7 +53,9 @@ Read this file at the start of each session in this repository.
 - Run the catalog validator, its helper tests, catalog-index check, and
   whitespace check after the final edits.
 - After an approved mutation, sync only through the allowlisted script to the
-  three user-global skill roots; then verify target inventory and hashes.
+  three user-global skill roots; verify source-file hashes and inventory.
+  Review reported retirement candidates; sync preserves all extras and deletes
+  no files or folders.
 - Preserve unrelated dirty files, ignored overlays, and host-managed folders.
 - Keep the final diff scoped. Do not commit or publish while privacy,
   provenance, or validation issues remain.

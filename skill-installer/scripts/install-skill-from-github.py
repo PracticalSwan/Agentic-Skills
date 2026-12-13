@@ -7,6 +7,7 @@ import argparse
 from dataclasses import dataclass
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -40,10 +41,6 @@ class Source:
 
 class InstallError(Exception):
     pass
-
-
-def _codex_home() -> str:
-    return os.environ.get("CODEX_HOME", os.path.expanduser("~/.codex"))
 
 
 def _tmp_root() -> str:
@@ -113,7 +110,12 @@ def _safe_extract_zip(zip_file: zipfile.ZipFile, dest_dir: str) -> None:
 
 
 def _validate_relative_path(path: str) -> None:
-    if os.path.isabs(path) or os.path.normpath(path).startswith(".."):
+    normalized = os.path.normpath(path)
+    if (
+        os.path.isabs(path)
+        or normalized == os.pardir
+        or normalized.startswith(os.pardir + os.path.sep)
+    ):
         raise InstallError("Skill path must be a relative path inside the repo.")
 
 
@@ -161,17 +163,75 @@ def _git_sparse_checkout(repo_url: str, ref: str, paths: list[str], dest_dir: st
     return repo_dir
 
 
-def _validate_skill(path: str) -> None:
+def _validate_skill(path: str, repo_root: str) -> None:
+    resolved_repo_root = os.path.realpath(repo_root)
+    resolved_path = os.path.realpath(path)
+    try:
+        inside_repo = os.path.commonpath([resolved_repo_root, resolved_path]) == resolved_repo_root
+    except ValueError:
+        inside_repo = False
+    if not inside_repo:
+        raise InstallError("Skill path must be inside the repository.")
+
+    relative_path = os.path.relpath(path, repo_root)
+    current_path = repo_root
+    for component in relative_path.split(os.path.sep):
+        current_path = os.path.join(current_path, component)
+        if os.path.lexists(current_path) and _is_reparse_point(current_path):
+            raise InstallError(
+                "Reparse points are not allowed in skills: "
+                f"{os.path.relpath(current_path, repo_root)}"
+            )
+
     if not os.path.isdir(path):
         raise InstallError(f"Skill path not found: {path}")
     skill_md = os.path.join(path, "SKILL.md")
     if not os.path.isfile(skill_md):
         raise InstallError("SKILL.md not found in selected skill directory.")
 
+    def fail_on_walk_error(error: OSError) -> None:
+        raise error
+
+    for root, directories, files in os.walk(path, onerror=fail_on_walk_error):
+        for name in directories + files:
+            entry_path = os.path.join(root, name)
+            relative_entry = os.path.relpath(entry_path, repo_root)
+            if _is_reparse_point(entry_path):
+                raise InstallError(f"Reparse points are not allowed in skills: {relative_entry}")
+            if not os.path.isdir(entry_path) and not os.path.isfile(entry_path):
+                raise InstallError(f"Unsupported file type in skill: {relative_entry}")
+
+
+def _is_reparse_point(path: str) -> bool:
+    if os.path.islink(path):
+        return True
+    attributes = getattr(os.lstat(path), "st_file_attributes", 0)
+    reparse_flag = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+    return bool(attributes & reparse_flag)
+
+
+def _validate_destination_root(dest_root: str) -> str:
+    expanded = os.path.abspath(os.path.expanduser(dest_root))
+    components = expanded.split(os.path.sep)
+    if any(os.path.normcase(component) == ".system" for component in components):
+        raise InstallError("Refusing to install into a host-managed .system directory.")
+
+    drive, tail = os.path.splitdrive(expanded)
+    current = drive + os.path.sep if drive else os.path.sep
+    for component in tail.split(os.path.sep):
+        if not component:
+            continue
+        current = os.path.join(current, component)
+        if os.path.lexists(current) and _is_reparse_point(current):
+            raise InstallError(
+                f"Destination path crosses a reparse point: {current}"
+            )
+    return expanded
+
 
 def _copy_skill(src: str, dest_dir: str) -> None:
     os.makedirs(os.path.dirname(dest_dir), exist_ok=True)
-    if os.path.exists(dest_dir):
+    if os.path.lexists(dest_dir):
         raise InstallError(f"Destination already exists: {dest_dir}")
     shutil.copytree(src, dest_dir)
 
@@ -241,7 +301,32 @@ def _resolve_source(args: Args) -> Source:
 
 
 def _default_dest() -> str:
-    return os.path.join(_codex_home(), "skills")
+    return os.path.join(os.path.expanduser("~"), ".agents", "skills")
+
+
+def _plan_installs(
+    paths: list[str], name_override: str | None, dest_root: str
+) -> list[tuple[str, str, str]]:
+    planned = []
+    destinations = set()
+    for path in paths:
+        skill_name = name_override if len(paths) == 1 else None
+        skill_name = skill_name or os.path.basename(path.rstrip("/\\"))
+        _validate_skill_name(skill_name)
+        if not skill_name:
+            raise InstallError("Unable to derive a skill name.")
+
+        dest_dir = os.path.join(dest_root, skill_name)
+        key = os.path.normcase(os.path.abspath(dest_dir))
+        if key in destinations:
+            raise InstallError(
+                f"Multiple source paths resolve to the same destination: {dest_dir}"
+            )
+        destinations.add(key)
+        if os.path.lexists(dest_dir):
+            raise InstallError(f"Destination already exists: {dest_dir}")
+        planned.append((path, skill_name, dest_dir))
+    return planned
 
 
 def _parse_args(argv: list[str]) -> Args:
@@ -275,31 +360,30 @@ def main(argv: list[str]) -> int:
             raise InstallError("No skill paths provided.")
         for path in source.paths:
             _validate_relative_path(path)
-        dest_root = args.dest or _default_dest()
+
+        dest_root = _validate_destination_root(args.dest or _default_dest())
+        planned = _plan_installs(source.paths, args.name, dest_root)
         tmp_dir = tempfile.mkdtemp(prefix="skill-install-", dir=_tmp_root())
         try:
             repo_root = _prepare_repo(source, args.method, tmp_dir)
-            installed = []
-            for path in source.paths:
-                skill_name = args.name if len(source.paths) == 1 else None
-                skill_name = skill_name or os.path.basename(path.rstrip("/"))
-                _validate_skill_name(skill_name)
-                if not skill_name:
-                    raise InstallError("Unable to derive skill name.")
-                dest_dir = os.path.join(dest_root, skill_name)
-                if os.path.exists(dest_dir):
-                    raise InstallError(f"Destination already exists: {dest_dir}")
+            validated = []
+            for path, skill_name, dest_dir in planned:
                 skill_src = os.path.join(repo_root, path)
-                _validate_skill(skill_src)
+                _validate_skill(skill_src, repo_root)
+                validated.append((skill_name, skill_src, dest_dir))
+
+            installed = []
+            for skill_name, skill_src, dest_dir in validated:
                 _copy_skill(skill_src, dest_dir)
                 installed.append((skill_name, dest_dir))
         finally:
             if os.path.isdir(tmp_dir):
                 shutil.rmtree(tmp_dir, ignore_errors=True)
+
         for skill_name, dest_dir in installed:
             print(f"Installed {skill_name} to {dest_dir}")
         return 0
-    except InstallError as exc:
+    except (InstallError, OSError, urllib.error.URLError, zipfile.BadZipFile) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 

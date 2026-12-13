@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: "TDD for process documentation - test with subagents before writing, iterate until bulletproof"
+description: Use when creating, revising, or validating reusable agent skills and their instructions.
 metadata:
   last_updated: "2026-12-13"
   tags: "[writing, skills]"
@@ -12,17 +12,21 @@ metadata:
 
 **Writing skills IS Test-Driven Development applied to process documentation.**
 
-**Skills are written to `<catalog-root>` (cloned to `~/.config/superpowers/skills/`).** You edit skills in your local branch of this repository.
+Author skills in the approved source repository. Validate them before syncing to configured client skill directories; repository instructions define those destinations.
 
-You write test cases (pressure scenarios with subagents), watch them fail (baseline behavior), write the skill (documentation), watch tests pass (agents comply), and refactor (close loopholes).
+You write a baseline test, write the skill (documentation), check whether it
+closes the observed gap, and refine unclear guidance.
 
-**Core principle:** If you didn't watch an agent fail without the skill, you don't know if the skill teaches the right thing.
+**Core principle:** Match the baseline test to the skill type. For behavior
+guidance, observe what agents do without it; for reference guidance, check
+whether they can retrieve and apply the information.
 
-See test-driven-development for the fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
+See [test-driven-development](../test-driven-development/SKILL.md) for the
+fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
 
 ## What is a Skill?
 
-A **skill** is a reference guide for proven techniques, patterns, or tools. Skills help future Claude instances find and apply effective approaches.
+A **skill** is a reference guide for proven techniques, patterns, or tools. Skills help agents discover and apply effective approaches.
 
 **Skills are:** Reusable techniques, patterns, tools, reference guides
 
@@ -32,18 +36,36 @@ A **skill** is a reference guide for proven techniques, patterns, or tools. Skil
 
 | TDD Concept | Skill Creation |
 |-------------|----------------|
-| **Test case** | Pressure scenario with subagent |
+| **Test case** | Baseline task that exposes a behavior or retrieval gap |
 | **Production code** | Skill document (SKILL.md) |
-| **Test fails (RED)** | Agent violates rule without skill (baseline) |
-| **Test passes (GREEN)** | Agent complies with skill present |
+| **Test fails (RED)** | Agent misses the behavior or information without the skill |
+| **Test passes (GREEN)** | Agent follows the guidance or retrieves and applies the information |
 | **Refactor** | Close loopholes while maintaining compliance |
 | **Write test first** | Run baseline scenario BEFORE writing skill |
-| **Watch it fail** | Document exact rationalizations agent uses |
+| **Watch it fail** | Record the observed behavior or retrieval gap |
 | **Minimal code** | Write skill addressing those specific violations |
 | **Watch it pass** | Verify agent now complies |
-| **Refactor cycle** | Find new rationalizations → plug → re-verify |
+| **Refactor cycle** | Address remaining gaps → re-verify |
 
 The entire skill creation process follows RED-GREEN-REFACTOR.
+
+## Match the Form to the Failure
+
+Classify the baseline failure before writing guidance. The wrong form can
+reinforce the failure:
+
+| Failure | Guidance form |
+|---|---|
+| An agent knows a rule but skips it under pressure | Clear prohibition, rationalization counters, and red flags; see [testing and iteration](./references/testing-and-iteration.md). |
+| The output has the wrong shape | Positive recipe or contract that states the parts and order. |
+| An output omits a required element | Required field or slot in the template. |
+| Behavior depends on a condition | Conditional keyed to an observable predicate. |
+
+Prohibitions can backfire on output-shaping problems: under competing
+incentives, an agent may negotiate with "don't X." Test the wording against a
+no-guidance control before adding more rules. Express real exceptions as
+separate conditionals, and structure any exempt content outside the rule's
+scope.
 
 ## When to Create a Skill
 
@@ -56,12 +78,12 @@ The entire skill creation process follows RED-GREEN-REFACTOR.
 **Don't create for:**
 - One-off solutions
 - Standard practices well-documented elsewhere
-- Project-specific conventions (put in CLAUDE.md)
+- Project-specific conventions (put in the nearest applicable project instructions)
 
 ## Skill Types
 
 ### Technique
-Concrete method with steps to follow (condition-based-waiting, root-cause-tracing)
+Concrete method with steps to follow (systematic-debugging, test-driven-development)
 
 ### Pattern
 Way of thinking about problems (flatten-with-flags, test-invariants)
@@ -86,6 +108,10 @@ API docs, syntax guides, tool documentation (office docs)
 1. **Heavy reference** (100+ lines) - API docs, comprehensive syntax
 2. **Reusable tools** - Scripts, utilities, templates
 
+For bundled scripts, name the required interpreter or runtime and its
+invocation. Do not rely on packaged file permissions to make a script directly
+executable.
+
 **Keep inline:**
 - Principles and concepts
 - Code patterns (< 50 lines)
@@ -95,12 +121,12 @@ API docs, syntax guides, tool documentation (office docs)
 
 ```markdown
 ---
-name: Human-Readable Name
-description: One-line summary of what this does
-when_to_use: when [trigger/situation]
-version: 5.1.0
-languages: all | [typescript, python] | etc
-dependencies: (optional) Required tools/libraries
+name: example-skill
+description: Use when [specific trigger or symptom].
+metadata:
+  version: "1.0.0"
+  last_updated: "YYYY-MM-DD"
+  tags: "topic, workflow"
 ---
 
 # Skill Name
@@ -122,7 +148,7 @@ Table or bullets for scanning common operations
 
 ## Implementation
 Inline code for simple patterns
-@link to file for heavy reference or reusable tools
+Link to a local support file for heavy reference or reusable tools
 
 ## Common Mistakes
 What goes wrong + fixes
@@ -131,36 +157,45 @@ What goes wrong + fixes
 Concrete results
 ```
 
+Follow the [Agent Skills specification](https://agentskills.io/specification)
+and the catalog's local metadata rules. Names use lowercase letters, digits,
+and single hyphens, match the skill folder, and stay within the 64-character
+limit. Descriptions state only when to use the skill and stay within 1,024
+characters.
+
 ## Skill Design and Token Efficiency
 
-See [skill design and token-efficiency guidance](./references/design-and-token-efficiency.md) for the detailed checks and examples.
+See [skill design and token-efficiency guidance](./references/design-and-token-efficiency.md)
+for the detailed checks and examples.
+
 ## Flowcharts, Examples, and File Organization
 
-See the [design reference](./references/design-and-token-efficiency.md) for complete examples and organization patterns.
+See the [design reference](./references/design-and-token-efficiency.md) for
+complete examples and organization patterns.
 ## The Iron Law (Same as TDD)
 
 ```
-NO SKILL WITHOUT A FAILING TEST FIRST
+NO SKILL CHANGE WITHOUT A FAILING BASELINE TEST FIRST
 ```
 
-This applies to NEW skills AND EDITS to existing skills.
+For a new skill, record a baseline failure before writing guidance. For an
+existing skill, test its current behavior before editing. Keep the original
+recoverable and make changes in task-owned working files. Do not publish an
+untested change or delete user-owned material to satisfy this rule; restore a
+baseline only through an authorized, verified recovery path. Re-run the same
+scenario after the change and record whether behavior improved.
 
-Write skill before testing? Delete it. Start over.
-Edit skill without testing? Same violation.
+Apply the same discipline to simple additions and documentation updates. Do not
+adapt the guidance while the baseline scenario is running.
 
-**No exceptions:**
-- Not for "simple additions"
-- Not for "just adding a section"
-- Not for "documentation updates"
-- Don't keep untested changes as "reference"
-- Don't "adapt" while running tests
-- Delete means delete
-
-See test-driven-development for why this matters. Same principles apply to documentation.
+See [test-driven-development](../test-driven-development/SKILL.md) for the
+underlying RED-GREEN-REFACTOR cycle; apply it to documentation with the
+task-owned-file safeguards above.
 
 ## Testing and Iteration
 
-See [skill testing and iteration](./references/testing-and-iteration.md) for test patterns and the full improvement loop.
+See [skill testing and iteration](./references/testing-and-iteration.md) for
+test patterns and the full improvement loop.
 
 <!-- MCP:START -->
 
@@ -216,44 +251,28 @@ Before claiming the `writing-skills` workflow succeeded:
 5. Pressure test: Repeat the decision with the preferred integration unavailable and confirm the fallback remains safe and actionable.
 6. Success metric: The result, evidence, and any unverified limitation are explicit enough for another agent to reproduce.
 
-## STOP: Before Moving to Next Skill
-
-**After writing ANY skill, you MUST STOP and complete the deployment process.**
-
-**Do NOT:**
-- Create multiple skills in batch without testing each
-- Move to next skill before current one is verified
-- Skip testing because "batching is more efficient"
-
-**The deployment checklist below is MANDATORY for EACH skill.**
-
-Deploying untested skills = deploying untested code. It's a violation of quality standards.
-
 ## Skill Creation Checklist
 
 Use the [skill testing and iteration checklist](./references/testing-and-iteration.md) before publishing a new skill.
 ## Discovery Workflow
 
-How future Claude finds your skill:
+How an agent discovers a skill depends on the active client and its configured
+skill directories. Keep the name and description clear so supported clients and
+catalog search tools can match the skill to the task:
 
-1. **Encounters problem** ("tests are flaky")
-2. **Searches skills** using `find-skills` tool (searches skills repository)
-3. **Finds SKILL.md** (rich when_to_use matches)
-4. **Scans overview** (is this relevant?)
-5. **Reads patterns** (quick reference table)
-6. **Loads example** (only when implementing)
+1. The task presents a concrete trigger or symptom.
+2. The client or agent searches available skill descriptions and names.
+3. The matching `SKILL.md` confirms scope and points to needed references.
+4. The agent loads only supporting material needed for the task.
 
-**Optimize for this flow** - put searchable terms early and often.
+Check the active client's discovery mechanism when placement or visibility is
+unclear; do not assume a particular search tool exists.
 
 ## The Bottom Line
 
-**Creating skills IS TDD for process documentation.**
-
-Same Iron Law: No skill without failing test first.
-Same cycle: RED (baseline) → GREEN (write skill) → REFACTOR (close loopholes).
-Same benefits: Better quality, fewer surprises, bulletproof results.
-
-If you follow TDD for code, follow it for skills. It's the same discipline applied to documentation.
+**Creating skills applies a test-first cycle to process documentation.**
+Capture a real baseline failure, add the smallest guidance that addresses it,
+and repeat the same scenario to check the result.
 
 ## Related Skills
 

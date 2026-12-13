@@ -5,6 +5,9 @@
 ### Changed
 
 - Normalized catalog metadata and managed cross-client guidance.
+- Refreshed mapped content from Superpowers v7.1.0 at commit
+  `522986dabe61efd8bee711a6ffe30df679cf6195`, including the corrected phase
+  reference and consolidated debugging references.
 
 ## [2026-09-08] - Catalog Freshness And Source Sync
 

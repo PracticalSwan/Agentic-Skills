@@ -106,8 +106,16 @@ def read_frontmatter_name(skill_dir):
     if not skill_md.exists():
         print(f"[ERROR] SKILL.md not found in {skill_dir}")
         return None
-    content = skill_md.read_text()
-    match = re.match(r"^---\n(.*?)\n---", content, re.DOTALL)
+    try:
+        content = skill_md.read_text(encoding="utf-8-sig")
+    except (OSError, UnicodeError) as exc:
+        print(f"[ERROR] Could not read SKILL.md as UTF-8: {exc}")
+        return None
+    match = re.match(
+        r"^---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)",
+        content,
+        re.DOTALL,
+    )
     if not match:
         print("[ERROR] Invalid SKILL.md frontmatter format.")
         return None
@@ -148,25 +156,37 @@ def parse_interface_overrides(raw_overrides):
             print(f"[ERROR] Unknown interface field '{key}'. Allowed: {allowed}")
             return None, None
         overrides[key] = value
-        if key not in ("display_name", "short_description") and key not in optional_order:
+        if (
+            key not in ("display_name", "short_description")
+            and key not in optional_order
+        ):
             optional_order.append(key)
     return overrides, optional_order
 
 
-def write_openai_yaml(skill_dir, skill_name, raw_overrides):
+def validate_interface_overrides(skill_name, raw_overrides):
+    """Validate UI inputs before any new skill files are written."""
     overrides, optional_order = parse_interface_overrides(raw_overrides)
     if overrides is None:
         return None
 
     display_name = overrides.get("display_name") or format_display_name(skill_name)
     short_description = overrides.get("short_description") or generate_short_description(display_name)
-
     if not (25 <= len(short_description) <= 64):
         print(
             "[ERROR] short_description must be 25-64 characters "
             f"(got {len(short_description)})."
         )
         return None
+
+    return overrides, optional_order, display_name, short_description
+
+
+def write_openai_yaml(skill_dir, skill_name, raw_overrides):
+    validated = validate_interface_overrides(skill_name, raw_overrides)
+    if validated is None:
+        return None
+    overrides, optional_order, display_name, short_description = validated
 
     interface_lines = [
         "interface:",
@@ -182,7 +202,7 @@ def write_openai_yaml(skill_dir, skill_name, raw_overrides):
     agents_dir = Path(skill_dir) / "agents"
     agents_dir.mkdir(parents=True, exist_ok=True)
     output_path = agents_dir / "openai.yaml"
-    output_path.write_text("\n".join(interface_lines) + "\n")
+    output_path.write_text("\n".join(interface_lines) + "\n", encoding="utf-8")
     print(f"[OK] Created agents/openai.yaml")
     return output_path
 

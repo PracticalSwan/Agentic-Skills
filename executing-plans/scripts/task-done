@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Close one task of an inline plan execution in a single call: run the task's
+# test command, keep its full output in the workspace, print the tail, and —
+# only if the command succeeded — append the completion line to the ledger.
+# A failing command records nothing: the task is not complete.
+#
+# Usage: task-done PLAN_FILE TASK_NUMBER BASE -- TEST_COMMAND [ARGS...]
+#   BASE is the SHA task-start printed; the completion line records BASE..HEAD.
+# Exit: the test command's exit status.
+set -euo pipefail
+
+if [ $# -lt 5 ] || [ "$4" != "--" ]; then
+  echo "usage: task-done PLAN_FILE TASK_NUMBER BASE -- TEST_COMMAND [ARGS...]" >&2
+  exit 2
+fi
+
+plan=$1
+n=$2
+base=$3
+if [[ ! "$n" =~ ^[A-Za-z0-9]+(\.[A-Za-z0-9]+)*$ ]] || [[ ! "$n" =~ [0-9] ]]; then
+  echo "task-done: invalid task number: $n" >&2
+  exit 2
+fi
+shift 4
+sdd="$(cd "$(dirname "$0")/../../subagent-driven-development/scripts" && pwd)"
+
+# The repository the workspace and ledger belong to (see sdd-repo); BASE and
+# HEAD are read there, not in the bare cwd.
+repo=$("${BASH:-bash}" "$sdd/sdd-repo" --with-commit)
+git -C "$repo" rev-parse --verify --quiet "${base}^{commit}" >/dev/null || { echo "bad BASE: $base" >&2; exit 2; }
+
+# Invoke via bash rather than direct exec: some extractors (Python zipfile)
+# strip Unix exec bits when unpacking marketplace packages (#2040, #2642).
+dir=$("${BASH:-bash}" "$sdd/sdd-workspace" "$plan")
+ledger="$dir/progress.md"
+check_ledger() {
+  if [ -L "$ledger" ] || { [ -e "$ledger" ] && [ ! -f "$ledger" ]; }; then
+    echo "task-done: refusing non-regular ledger path: $ledger" >&2
+    return 2
+  fi
+  if [ -f "$ledger" ]; then
+    local ledger_header=""
+    IFS= read -r ledger_header < "$ledger" || true
+    if [ "$ledger_header" != "# SDD ledger — plan: $plan" ]; then
+      echo "task-done: ledger belongs to a different plan: $ledger" >&2
+      return 2
+    fi
+  fi
+}
+check_ledger
+if [ -f "$ledger" ] && grep -Fq "Task $n: complete (" "$ledger"; then
+  echo "task-done: Task $n is already recorded complete" >&2
+  exit 3
+fi
+
+log="$dir/task-${n}-tests.log"
+suffix=2
+while [ -e "$log" ] || [ -L "$log" ]; do
+  log="$dir/task-${n}-tests-${suffix}.log"
+  suffix=$((suffix + 1))
+done
+if ! (set -o noclobber; : > "$log") 2>/dev/null; then
+  echo "task-done: could not create a unique test log in $dir" >&2
+  exit 1
+fi
+
+# Render the exact argv for the ledger without evaluating it as shell text.
+cmd=""
+for a in "$@"; do
+  printf -v quoted '%q' "$a"
+  if [ -n "$cmd" ]; then cmd="$cmd "; fi
+  cmd="$cmd$quoted"
+done
+rc=0
+"$@" > "$log" 2>&1 || rc=$?
+
+tail -n 5 "$log"
+if [ "$rc" -ne 0 ]; then
+  echo "task-done: test command exited $rc; Task $n NOT recorded (full output: $log)" >&2
+  exit "$rc"
+fi
+
+check_ledger
+last=$(grep -v '^[[:space:]]*$' "$log" | tail -n 1 | tr -d '\r' || true)
+if [ -n "$last" ]; then
+  result="exit 0 — $last (log: ${log##*/})"
+else
+  result="exit 0 (no output), log: ${log##*/}"
+fi
+if [ -f "$ledger" ] && grep -Fq "Task $n: complete (" "$ledger"; then
+  echo "task-done: Task $n became complete during the test run; no duplicate ledger entry added" >&2
+  exit 3
+fi
+if [ ! -f "$ledger" ]; then
+  if [ -e "$ledger" ] || [ -L "$ledger" ] || ! (set -o noclobber; printf '# SDD ledger — plan: %s\n' "$plan" > "$ledger") 2>/dev/null; then
+    echo "task-done: could not create the plan ledger safely: $ledger" >&2
+    exit 2
+  fi
+fi
+check_ledger
+line="Task $n: complete (commits $(git -C "$repo" rev-parse --short=7 "$base")..$(git -C "$repo" rev-parse --short=7 HEAD), tests: $cmd → $result)"
+printf '%s\n' "$line" >> "$ledger"
+echo "ledger: $line"

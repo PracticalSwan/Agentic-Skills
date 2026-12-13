@@ -25,27 +25,14 @@ available in the active session.
   evidence from its result.
 - Keep credentials and private workspace details out of prompts, logs, and
   tracked examples.
-- Codex user skills are commonly loaded from `.agents/skills`; `.codex/skills`
-  remains a compatibility location. Changes are detected automatically, so
-  restart only when an update does not appear.
+- Claude Code loads a skill's instructions when selected. Read the full skill
+  and any referenced files needed for the task.
 
 ## Catalog maintenance
 
-Make maintained changes in this repository first. Follow
-[AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for skill
-structure, provenance, validation, and global mirror sync. Project-specific
-skill folders are outside this catalog's promotion and sync scope.
-
-When the user requests publication, the task recommends it, or a substantial
-coherent change is ready, follow the documented checks and commit/push workflow
-automatically. Stage only task files and preserve unrelated local work.
-
-Tavily's current catalog workflows are `tavily-search`, `tavily-sdk`,
-`tavily-entity`, `tavily-list`, `tavily-monitor`, and `tavily-research`. Use
-their local cross-links rather than installing duplicate skill copies.
-
-The sync script writes only to approved user-global skill roots. Preserve
-unknown personal skills, Codex system-managed content, and protected overlays.
+For catalog maintenance, follow shared rules in [AGENTS.md](AGENTS.md) and
+procedures in [CONTRIBUTING.md](CONTRIBUTING.md). Preserve personal, project,
+and host-managed content outside the approved catalog scope.
 
 ## Related documentation
 

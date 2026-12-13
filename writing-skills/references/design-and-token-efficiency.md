@@ -2,15 +2,20 @@
 
 Detailed activation, keyword, naming, and token-efficiency guidance moved from the entrypoint for focused lookup.
 
-## Claude Search Optimization (CSO)
+## Skill Discovery
 
-**Critical for discovery:** Future Claude needs to FIND your skill
+Clients discover and load skills differently. Use the active client's documented
+discovery mechanism; keep each skill's name and description specific enough for
+available search or catalog tools to match it to a task.
 
-### 1. Rich when_to_use
+### 1. Clear Description
 
-**Purpose:** Claude reads when_to_use to decide which skills to load for a given task. Make it answer: "Should I read this skill right now?"
+**Purpose:** The `description` helps agents decide whether to load the skill.
+Make it answer: "Does the current task match this skill?"
 
-**Format:** Start with "when" to complete "Use [skill-path] when [your text]"
+Start with `Use when...` and state only the trigger and symptoms. Do not
+summarize the workflow. Write in third person. Follow the Agent Skills
+specification and local catalog schema.
 
 **Content:**
 - Use concrete triggers, symptoms, and situations that signal this skill applies
@@ -19,27 +24,21 @@ Detailed activation, keyword, naming, and token-efficiency guidance moved from t
 - If skill is technology-specific, make that explicit in the trigger
 
 ```yaml
-# ❌ BAD: Too abstract, doesn't start with "when"
-when_to_use: For async testing
-
-# ❌ BAD: Mentions technology but skill isn't specific to it
-when_to_use: when tests use setTimeout/sleep and are flaky
-
-# ✅ GOOD: Starts with "when", describes problem not language symptom
-when_to_use: when tests have race conditions, timing dependencies, or pass/fail inconsistently
-
-# ✅ GOOD: Technology-specific skill with explicit trigger
-when_to_use: when using React Router and handling authentication redirects
+name: async-condition-waiting
+description: Use when tests are flaky, timing-dependent, or race-prone.
+metadata:
+  version: "1.0.0"
+  last_updated: "YYYY-MM-DD"
+  tags: "testing, reliability"
 ```
 
-**Example find-skills output:**
-```
-Use ../condition-based-waiting/SKILL.md when tests have race conditions, timing dependencies, or pass/fail inconsistently
-```
+Keep descriptions under 1,024 characters (preferably under 500). Include
+concrete triggers and searchable symptoms; avoid vague labels and unrelated
+technology names.
 
 ### 2. Keyword Coverage
 
-Use words Claude would search for:
+Use words agents may search for:
 - Error messages: "Hook timed out", "ENOTEMPTY", "race condition"
 - Symptoms: "flaky", "hanging", "zombie", "pollution"
 - Synonyms: "timeout/hang/freeze", "cleanup/teardown/afterEach"
@@ -47,18 +46,15 @@ Use words Claude would search for:
 
 ### 3. Descriptive Naming
 
-**Use active voice, verb-first:**
-- ✅ `creating-skills` not `skill-creation`
-- ✅ `testing-skills-with-subagents` not `subagent-skill-testing`
+Use a concise name that identifies the task. Follow the catalog's enforced
+syntax: lowercase letters, digits, and single hyphens; no leading, trailing,
+or doubled hyphens; exact match with the folder; maximum 64 characters.
 
 ### 4. Token Efficiency (Critical)
 
-**Problem:** getting-started and frequently-referenced skills load into EVERY conversation. Every token counts.
-
-**Target word counts:**
-- getting-started workflows: <150 words each
-- Frequently-loaded skills: <200 words total
-- Other skills: <500 words (still be concise)
+Keep skills concise because loaded instructions compete for context. Follow the
+current catalog and host size limits; move substantial or conditional reference
+material into the nearest support file.
 
 **Techniques:**
 
@@ -78,7 +74,7 @@ When searching, dispatch subagent with template...
 [20 lines of repeated instructions]
 
 # ✅ GOOD: Reference other skill
-Always use subagents (50-100x context savings). See using-skills for workflow.
+Follow the applicable workflow skill when delegation is part of the task.
 ```
 
 **Compress examples:**
@@ -99,45 +95,30 @@ You: Searching...
 - Don't explain what's obvious from command
 - Don't include multiple examples of same pattern
 
-**Verification:**
-```bash
-wc -w skills/path/SKILL.md
-# getting-started workflows: aim for <150 each
-# Other frequently-loaded: aim for <200 total
-```
+Verify file size using the catalog's supported validation tools.
 
 **Name by what you DO or core insight:**
-- ✅ `condition-based-waiting` > `async-test-helpers`
+- ✅ `async-condition-waiting` > `async-test-helpers`
 - ✅ `using-skills` not `skill-usage`
 - ✅ `flatten-with-flags` > `data-structure-refactoring`
-- ✅ `root-cause-tracing` > `debugging-techniques`
+- ✅ `trace-bugs-to-root-cause` > `debugging-techniques`
 
 **Gerunds (-ing) work well for processes:**
 - `creating-skills`, `testing-skills`, `debugging-with-logs`
 - Active, describes the action you're taking
 
-### 4. Content Repetition
+### 4. Consistent Terms
 
-Mention key concepts multiple times:
-- In description
-- In when_to_use
-- In overview
-- In section headers
-
-Grep hits from multiple places = easier discovery
+Use the same terms for the same concepts across the description, headings, and
+references. Include useful search terms naturally; avoid keyword stuffing.
 
 ### 5. Cross-Referencing Other Skills
 
 **When writing documentation that references other skills:**
 
-Use path format without `@` prefix or `/SKILL.md` suffix:
-- ✅ Good: `test-driven-development`
-- ✅ Good: `systematic-debugging`
-- ❌ Bad: `@../test-driven-development/SKILL.md` (force-loads, burns context)
-
-**Why no @ links:** `@` syntax force-loads files immediately, consuming 200k+ context before you need them.
-
-**To read a skill reference:** Use Read tool on `<catalog-root>/category/skill-name/SKILL.md`
+Use an accurate skill name or a relative Markdown link that resolves in the
+catalog. Avoid client-specific force-load syntax unless the active client
+documents it and the workflow needs it. Check local targets after editing.
 
 
 ## Flowchart Usage
@@ -166,7 +147,7 @@ digraph when_flowchart {
 - Linear instructions → Numbered lists
 - Labels without semantic meaning (step1, helper2)
 
-See @graphviz-conventions.dot for graphviz style rules.
+See [graphviz-conventions.dot](../graphviz-conventions.dot) for graph style rules.
 
 ## Code Examples
 
@@ -195,14 +176,14 @@ You're good at porting - one great example is enough.
 
 ### Self-Contained Skill
 ```
-defense-in-depth/
+layered-input-validation/
   SKILL.md    # Everything inline
 ```
 When: All content fits, no heavy reference needed
 
 ### Skill with Reusable Tool
 ```
-condition-based-waiting/
+async-condition-waiting/
   SKILL.md    # Overview + patterns
   example.ts  # Working helpers to adapt
 ```

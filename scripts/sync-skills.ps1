@@ -37,25 +37,53 @@ if ([string]::IsNullOrWhiteSpace($ClaudeRoot)) {
 $script:allowedDownstreamRoots = @(
     (Join-Path $profileRoot '.agents\skills'),
     (Join-Path $profileRoot '.codex\skills'),
-    (Join-Path $profileRoot '.claude\skills')
+    (Join-Path $profileRoot '.claude\skills'),
+    (Join-Path (Join-Path $profileRoot '.agents\skills') 'superpowers')
 )
 
 # These exact maintained-skill names were retired by reviewed catalog
-# consolidations. Prune only these known catalog-owned copies; preserve unknown
-# personal skills and all host-managed folders.
+# consolidations. Report their downstream copies for reviewed retirement; this
+# script never deletes skill folders.
 $script:retiredCatalogSkills = @(
-    'frontend-skill',
-    'premium-frontend-ui',
-    'gemini-interactions-api',
-    'playwright',
-    'literature-review',
     'citation-management',
+    'condition-based-waiting',
+    'defense-in-depth',
+    'frontend-skill',
+    'gemini-interactions-api',
+    'literature-review',
+    'playwright',
+    'premium-frontend-ui',
+    'root-cause-tracing',
+    'sharing-skills',
+    'testing-anti-patterns',
+    'testing-skills-with-subagents',
     'tavily-best-practices',
     'tavily-cli',
     'tavily-crawl',
     'tavily-dynamic-search',
     'tavily-extract',
     'tavily-map'
+)
+
+# Exact retired files inside skills that remain active. Report existing mirror
+# copies for reviewed retirement without touching other downstream extras.
+$script:retiredCatalogFiles = @(
+    [pscustomobject]@{
+        Skill = 'openai-docs'
+        RelativePath = 'references/upgrading-to-gpt-5p6-sol.md'
+        Reason = 'superseded documentation'
+    }
+)
+
+# These official Superpowers entrypoints were consolidated into maintained
+# companion skills or removed upstream in v7.1.0.
+$script:retiredSuperpowers = @(
+    'condition-based-waiting',
+    'defense-in-depth',
+    'root-cause-tracing',
+    'sharing-skills',
+    'testing-anti-patterns',
+    'testing-skills-with-subagents'
 )
 
 function Get-NormalizedPath {
@@ -75,16 +103,15 @@ function Assert-ApprovedDownstreamRoot {
 
     $normalizedTarget = (Get-NormalizedPath $TargetRoot).TrimEnd("\")
 
-    foreach ($allowedRoot in $script:allowedDownstreamRoots) {
-        $normalizedAllowed = (Get-NormalizedPath $allowedRoot).TrimEnd("\")
-        if ($normalizedTarget -eq $normalizedAllowed -or
-            $normalizedTarget.StartsWith("$normalizedAllowed\", [System.StringComparison]::OrdinalIgnoreCase)) {
-            Assert-NoReparsePointAncestors -Path $normalizedTarget
-            return
-        }
+    $normalizedAllowedRoots = @(
+        $script:allowedDownstreamRoots | ForEach-Object { (Get-NormalizedPath $_).TrimEnd("\") }
+    )
+    if ($normalizedAllowedRoots -contains $normalizedTarget) {
+        Assert-NoReparsePointAncestors -Path $normalizedTarget
+        return
     }
 
-    throw "Refusing to sync to '$TargetRoot' because it is not inside any of the approved downstream targets: $([string]::Join(', ', $script:allowedDownstreamRoots))."
+    throw "Refusing to sync to '$TargetRoot' because it is not one of the exact approved downstream targets: $([string]::Join(', ', $script:allowedDownstreamRoots))."
 }
 
 function Assert-NoReparsePointAncestors {
@@ -124,28 +151,6 @@ function Assert-WithinRoot {
     if (-not $normalizedCandidate.StartsWith("$normalizedRoot\", [System.StringComparison]::OrdinalIgnoreCase) -and
         $normalizedCandidate -ne $normalizedRoot) {
         throw "Refusing to touch '$normalizedCandidate' because it is outside '$normalizedRoot'."
-    }
-}
-
-function Assert-NoReparsePointTree {
-    param(
-        [Parameter(Mandatory = $true)]
-        [string]$Path
-    )
-
-    $normalizedPath = Get-NormalizedPath $Path
-    if (-not (Test-Path -LiteralPath $normalizedPath)) {
-        return
-    }
-
-    $items = @(
-        Get-Item -LiteralPath $normalizedPath -Force
-        Get-ChildItem -LiteralPath $normalizedPath -Force -Recurse -ErrorAction Stop
-    )
-    foreach ($item in $items) {
-        if (($item.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-            throw "Refusing to replace content containing a reparse point: $($item.FullName)"
-        }
     }
 }
 
@@ -209,30 +214,118 @@ function Sync-SkillFolders {
     }
 
     $synced = New-Object System.Collections.Generic.List[string]
+    $copiedFiles = 0
+    $createdDirectories = 0
 
     foreach ($skillDir in $SkillDirs) {
-        Assert-NoReparsePointTree -Path $skillDir.FullName
+        Assert-NoReparsePointAncestors -Path $skillDir.FullName
         $targetSkillPath = Join-Path $TargetRoot $skillDir.Name
         Assert-WithinRoot -CandidatePath $targetSkillPath -RootPath $TargetRoot
 
         if (Test-Path -LiteralPath $targetSkillPath) {
-            Assert-NoReparsePointTree -Path $targetSkillPath
-            if ($PSCmdlet.ShouldProcess($targetSkillPath, "Replace existing $Label skill copy")) {
-                Remove-Item -LiteralPath $targetSkillPath -Recurse -Force
+            $targetItem = Get-Item -LiteralPath $targetSkillPath -Force
+            if (-not $targetItem.PSIsContainer) {
+                throw "Target skill path '$targetSkillPath' exists but is not a directory."
             }
         }
+        elseif ($PSCmdlet.ShouldProcess($targetSkillPath, "Create $Label skill directory")) {
+            [System.IO.Directory]::CreateDirectory($targetSkillPath) | Out-Null
+            $createdDirectories++
+        }
+        Assert-NoReparsePointAncestors -Path $targetSkillPath
 
-        if ($PSCmdlet.ShouldProcess($targetSkillPath, "Copy $Label skill from workspace")) {
-            Copy-Item -LiteralPath $skillDir.FullName -Destination $TargetRoot -Recurse -Force
+        $trackedSourcePaths = @(& git -C $workspaceRoot ls-files --cached -- "$($skillDir.Name)/")
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unable to list Git-indexed files for skill '$($skillDir.Name)'."
+        }
+        $sourceFiles = @(
+            foreach ($relativeSourcePath in $trackedSourcePaths) {
+                $prefix = "$($skillDir.Name)/"
+                if (-not $relativeSourcePath.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+                    continue
+                }
+                $sourceRelativePath = $relativeSourcePath.Substring($prefix.Length).Replace('/', '\')
+                $sourcePath = Join-Path $skillDir.FullName $sourceRelativePath
+                if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+                    throw "Git-indexed source file '$sourcePath' is missing."
+                }
+                Assert-WithinRoot -CandidatePath $sourcePath -RootPath $skillDir.FullName
+                Assert-NoReparsePointAncestors -Path $sourcePath
+                Get-Item -LiteralPath $sourcePath -Force
+            }
+        ) | Sort-Object FullName
+        foreach ($sourceFile in $sourceFiles) {
+            $relativePath = $sourceFile.FullName.Substring($skillDir.FullName.Length).TrimStart('\')
+            $targetFilePath = Join-Path $targetSkillPath $relativePath
+            Assert-WithinRoot -CandidatePath $targetFilePath -RootPath $TargetRoot
+
+            $targetParent = Split-Path -Parent $targetFilePath
+            $missingParents = New-Object System.Collections.Generic.Stack[string]
+            $cursor = $targetParent
+            while (-not (Test-Path -LiteralPath $cursor)) {
+                Assert-WithinRoot -CandidatePath $cursor -RootPath $TargetRoot
+                $missingParents.Push($cursor)
+                $parent = Split-Path -Parent $cursor
+                if ([string]::IsNullOrWhiteSpace($parent) -or $parent -eq $cursor) {
+                    throw "Unable to resolve a safe parent for '$targetFilePath'."
+                }
+                $cursor = $parent
+            }
+            Assert-NoReparsePointAncestors -Path $cursor
+            $existingParent = Get-Item -LiteralPath $cursor -Force
+            if (-not $existingParent.PSIsContainer) {
+                throw "Target parent '$cursor' is not a directory."
+            }
+
+            while ($missingParents.Count -gt 0) {
+                $directoryPath = $missingParents.Pop()
+                if ($PSCmdlet.ShouldProcess($directoryPath, "Create $Label skill directory")) {
+                    [System.IO.Directory]::CreateDirectory($directoryPath) | Out-Null
+                    $createdDirectories++
+                }
+            }
+
+            if (Test-Path -LiteralPath $targetFilePath) {
+                $existingTarget = Get-Item -LiteralPath $targetFilePath -Force
+                if ($existingTarget.PSIsContainer -or
+                    (($existingTarget.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)) {
+                    throw "Target file '$targetFilePath' is a directory or reparse point."
+                }
+            }
+
+            $sourceHash = (Get-FileHash -LiteralPath $sourceFile.FullName -Algorithm SHA256).Hash
+            $needsCopy = $true
+            if (Test-Path -LiteralPath $targetFilePath -PathType Leaf) {
+                $existingHash = (Get-FileHash -LiteralPath $targetFilePath -Algorithm SHA256).Hash
+                $needsCopy = $sourceHash -cne $existingHash
+            }
+
+            if (-not $needsCopy) {
+                continue
+            }
+
+            if ($PSCmdlet.ShouldProcess($targetFilePath, "Sync $Label source file")) {
+                [System.IO.File]::Copy($sourceFile.FullName, $targetFilePath, $true)
+                $targetHash = (Get-FileHash -LiteralPath $targetFilePath -Algorithm SHA256).Hash
+                if ($sourceHash -cne $targetHash) {
+                    throw "Hash verification failed after copying '$targetFilePath'."
+                }
+                $copiedFiles++
+            }
         }
 
         $synced.Add($skillDir.Name) | Out-Null
     }
 
-    return $synced
+    return [pscustomobject]@{
+        Skills = $synced.ToArray()
+        SkillCount = $synced.Count
+        CopiedFiles = $copiedFiles
+        CreatedDirectories = $createdDirectories
+    }
 }
 
-function Remove-RetiredRouteCopies {
+function Get-RetirementCandidates {
     param(
         [Parameter(Mandatory = $true)]
         [string[]]$SkillNames,
@@ -243,7 +336,7 @@ function Remove-RetiredRouteCopies {
     )
 
     Assert-ApprovedDownstreamRoot -TargetRoot $TargetRoot
-    $removed = New-Object System.Collections.Generic.List[string]
+    $candidates = New-Object System.Collections.Generic.List[object]
 
     foreach ($skillName in @($SkillNames | Sort-Object -Unique)) {
         if ($skillName -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$') {
@@ -252,15 +345,77 @@ function Remove-RetiredRouteCopies {
         $targetSkillPath = Join-Path $TargetRoot $skillName
         Assert-WithinRoot -CandidatePath $targetSkillPath -RootPath $TargetRoot
         if (Test-Path -LiteralPath $targetSkillPath) {
-            Assert-NoReparsePointTree -Path $targetSkillPath
-            if ($PSCmdlet.ShouldProcess($targetSkillPath, "Remove stale $Label skill copy")) {
-                Remove-Item -LiteralPath $targetSkillPath -Recurse -Force
-            }
-            $removed.Add($skillName) | Out-Null
+            Assert-NoReparsePointAncestors -Path $targetSkillPath
+            $candidates.Add([pscustomobject]@{
+                Name = $skillName
+                Path = $targetSkillPath
+                Reason = $Label
+            }) | Out-Null
         }
     }
 
-    return $removed
+    return $candidates.ToArray()
+}
+
+function Get-FileRetirementCandidates {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$SourceRoot,
+        [Parameter(Mandatory = $true)]
+        [System.IO.DirectoryInfo[]]$MaintainedSkills,
+        [Parameter(Mandatory = $true)]
+        [string]$TargetRoot,
+        [Parameter(Mandatory = $true)]
+        [string]$Label
+    )
+
+    Assert-ApprovedDownstreamRoot -TargetRoot $TargetRoot
+    $candidates = New-Object System.Collections.Generic.List[object]
+
+    foreach ($entry in $script:retiredCatalogFiles) {
+        if ($entry.Skill -notmatch '^[a-z0-9]+(?:-[a-z0-9]+)*$' -or
+            $entry.RelativePath -notmatch '^[A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)+$' -or
+            $entry.RelativePath.Split('/') -contains '..') {
+            throw "Refusing invalid retired catalog file '$($entry.Skill)/$($entry.RelativePath)'."
+        }
+
+        if (@($MaintainedSkills | Where-Object { $_.Name -ceq $entry.Skill }).Count -ne 1) {
+            throw "Retired file '$($entry.Skill)/$($entry.RelativePath)' must belong to one maintained skill."
+        }
+
+        $relativePath = "$($entry.Skill)/$($entry.RelativePath)"
+        $sourcePath = Join-Path $SourceRoot ($relativePath.Replace('/', '\'))
+        $trackedSourcePaths = @(& git -C $SourceRoot ls-files --cached -- $relativePath)
+        if ($LASTEXITCODE -ne 0) {
+            throw "Unable to verify retired source file '$relativePath'."
+        }
+        if ($trackedSourcePaths -contains $relativePath -or (Test-Path -LiteralPath $sourcePath)) {
+            throw "Retired source file '$sourcePath' is still present or indexed."
+        }
+
+        $targetPath = Join-Path $TargetRoot ($relativePath.Replace('/', '\'))
+        Assert-WithinRoot -CandidatePath $targetPath -RootPath $TargetRoot
+        Assert-NoReparsePointAncestors -Path $targetPath
+        if (-not (Test-Path -LiteralPath $targetPath)) {
+            continue
+        }
+
+        $targetItem = Get-Item -LiteralPath $targetPath -Force
+        if ($targetItem.PSIsContainer -or
+            (($targetItem.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)) {
+            throw "Retired file candidate '$targetPath' is a directory or reparse point."
+        }
+
+        $candidates.Add([pscustomobject]@{
+            Skill = $entry.Skill
+            RelativePath = $entry.RelativePath
+            Path = $targetPath
+            Destination = $Label
+            Reason = $entry.Reason
+        }) | Out-Null
+    }
+
+    return $candidates.ToArray()
 }
 
 $defaultSourceRoot = Join-Path (Split-Path -Parent $PSCommandPath) ".."
@@ -304,6 +459,7 @@ $codexMaintained = @(
 )
 
 $summary = [ordered]@{
+    retirement_note = "No downstream files or skill folders are removed by this script. Review exact candidates with the host skill-maintenance workflow."
     source = [ordered]@{
         root = $workspaceRoot
         maintained_count = $skillSet.Maintained.Count
@@ -317,87 +473,126 @@ $summary = [ordered]@{
                 Where-Object { $codexSystemManagedNames -contains $_.Name } |
                 Select-Object -ExpandProperty Name
         )
-        pruned_stale_system_mirrors = @()
-        pruned_stale_superpowers = @()
-        pruned_retired_skills = @()
+        retirement_candidates = @()
+        file_retirement_candidates = @()
+        synced_file_count = 0
+        created_directory_count = 0
     }
     shared = [ordered]@{
         root = $sharedRootPath
         synced_maintained = @()
         synced_superpowers = @()
-        pruned_top_level_superpowers = @()
-        pruned_retired_skills = @()
+        skipped_system_managed = @($skillSet.Maintained | Where-Object { $codexSystemManagedNames -contains $_.Name } | Select-Object -ExpandProperty Name)
+        retirement_candidates = @()
+        file_retirement_candidates = @()
+        synced_file_count = 0
+        created_directory_count = 0
     }
     claude = [ordered]@{
         root = $claudeRootPath
         synced_maintained = @()
         skipped_superpowers = @($skillSet.CopiedOfficial | Select-Object -ExpandProperty Name)
-        pruned_top_level_superpowers = @()
-        pruned_retired_skills = @()
+        retirement_candidates = @()
+        file_retirement_candidates = @()
+        synced_file_count = 0
+        created_directory_count = 0
     }
 }
 
 if (-not $SkipCodex) {
-    $summary.codex.pruned_stale_system_mirrors = @(
-        Remove-RetiredRouteCopies `
-            -SkillNames $codexSystemManagedNames `
-            -TargetRoot $codexRootPath `
-            -Label "top-level Codex system-shadow"
-    )
-    $summary.codex.pruned_stale_superpowers = @(
-        Remove-RetiredRouteCopies `
+    $summary.codex.retirement_candidates += @(
+        Get-RetirementCandidates `
             -SkillNames $copiedOfficialNames `
             -TargetRoot $codexRootPath `
             -Label "top-level Codex Superpower"
     )
-    $summary.codex.pruned_retired_skills = @(
-        Remove-RetiredRouteCopies `
+    $summary.codex.file_retirement_candidates += @(
+        Get-FileRetirementCandidates `
+            -SourceRoot $workspaceRoot `
+            -MaintainedSkills $skillSet.Maintained `
+            -TargetRoot $codexRootPath `
+            -Label 'Codex'
+    )
+    $summary.codex.retirement_candidates += @(
+        Get-RetirementCandidates `
             -SkillNames $script:retiredCatalogSkills `
             -TargetRoot $codexRootPath `
             -Label "retired catalog"
     )
-    $summary.codex.synced_maintained = @(
-        Sync-SkillFolders -SkillDirs $codexMaintained -TargetRoot $codexRootPath -Label "Codex maintained"
-    )
+    $codexSync = Sync-SkillFolders `
+        -SkillDirs $codexMaintained `
+        -TargetRoot $codexRootPath `
+        -Label "Codex maintained"
+    $summary.codex.synced_maintained = @($codexSync.Skills)
+    $summary.codex.synced_file_count = $codexSync.CopiedFiles
+    $summary.codex.created_directory_count = $codexSync.CreatedDirectories
 }
 
 if (-not $SkipShared) {
-    $summary.shared.pruned_top_level_superpowers = @(
-        Remove-RetiredRouteCopies `
+    $summary.shared.retirement_candidates += @(
+        Get-RetirementCandidates `
             -SkillNames $copiedOfficialNames `
             -TargetRoot $sharedRootPath `
             -Label "top-level shared Superpower"
     )
-    $summary.shared.pruned_retired_skills = @(
-        Remove-RetiredRouteCopies `
+    $summary.shared.file_retirement_candidates += @(
+        Get-FileRetirementCandidates `
+            -SourceRoot $workspaceRoot `
+            -MaintainedSkills $skillSet.Maintained `
+            -TargetRoot $sharedRootPath `
+            -Label 'Shared-agent'
+    )
+    $summary.shared.retirement_candidates += @(
+        Get-RetirementCandidates `
+            -SkillNames $codexSystemManagedNames `
+            -TargetRoot $sharedRootPath `
+            -Label "stale shared Codex system-shadow"
+    )
+    $summary.shared.retirement_candidates += @(
+        Get-RetirementCandidates `
+            -SkillNames $script:retiredSuperpowers `
+            -TargetRoot $sharedSuperpowersRoot `
+            -Label "retired shared Superpower"
+    )
+    $summary.shared.retirement_candidates += @(
+        Get-RetirementCandidates `
             -SkillNames $script:retiredCatalogSkills `
             -TargetRoot $sharedRootPath `
             -Label "retired catalog"
     )
-    $summary.shared.synced_maintained = @(
-        Sync-SkillFolders -SkillDirs $skillSet.Maintained -TargetRoot $sharedRootPath -Label "Shared maintained"
-    )
-    $summary.shared.synced_superpowers = @(
-        Sync-SkillFolders -SkillDirs $skillSet.CopiedOfficial -TargetRoot $sharedSuperpowersRoot -Label "Shared superpower"
-    )
+    $sharedMaintained = @($skillSet.Maintained | Where-Object { $codexSystemManagedNames -notcontains $_.Name })
+    $sharedMaintainedSync = Sync-SkillFolders -SkillDirs $sharedMaintained -TargetRoot $sharedRootPath -Label "Shared maintained"
+    $sharedSuperpowerSync = Sync-SkillFolders -SkillDirs $skillSet.CopiedOfficial -TargetRoot $sharedSuperpowersRoot -Label "Shared superpower"
+    $summary.shared.synced_maintained = @($sharedMaintainedSync.Skills)
+    $summary.shared.synced_superpowers = @($sharedSuperpowerSync.Skills)
+    $summary.shared.synced_file_count = $sharedMaintainedSync.CopiedFiles + $sharedSuperpowerSync.CopiedFiles
+    $summary.shared.created_directory_count = $sharedMaintainedSync.CreatedDirectories + $sharedSuperpowerSync.CreatedDirectories
 }
 
 if (-not $SkipClaude) {
-    $summary.claude.pruned_top_level_superpowers = @(
-        Remove-RetiredRouteCopies `
+    $summary.claude.retirement_candidates += @(
+        Get-RetirementCandidates `
             -SkillNames $copiedOfficialNames `
             -TargetRoot $claudeRootPath `
             -Label "top-level Claude Superpower"
     )
-    $summary.claude.pruned_retired_skills = @(
-        Remove-RetiredRouteCopies `
+    $summary.claude.file_retirement_candidates += @(
+        Get-FileRetirementCandidates `
+            -SourceRoot $workspaceRoot `
+            -MaintainedSkills $skillSet.Maintained `
+            -TargetRoot $claudeRootPath `
+            -Label 'Claude'
+    )
+    $summary.claude.retirement_candidates += @(
+        Get-RetirementCandidates `
             -SkillNames $script:retiredCatalogSkills `
             -TargetRoot $claudeRootPath `
             -Label "retired catalog"
     )
-    $summary.claude.synced_maintained = @(
-        Sync-SkillFolders -SkillDirs $skillSet.Maintained -TargetRoot $claudeRootPath -Label "Claude maintained"
-    )
+    $claudeSync = Sync-SkillFolders -SkillDirs $skillSet.Maintained -TargetRoot $claudeRootPath -Label "Claude maintained"
+    $summary.claude.synced_maintained = @($claudeSync.Skills)
+    $summary.claude.synced_file_count = $claudeSync.CopiedFiles
+    $summary.claude.created_directory_count = $claudeSync.CreatedDirectories
 }
 
 $summary | ConvertTo-Json -Depth 5

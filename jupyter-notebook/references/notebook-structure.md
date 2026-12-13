@@ -14,4 +14,6 @@ When editing `.ipynb` files programmatically:
 - For code cells, set `outputs` to an empty list when scaffolding.
 - For markdown cells, keep `cell_type="markdown"` and `metadata={}`.
 
-Prefer scaffolding from the bundled templates or `new_notebook.py` (for example, `$CODEX_HOME/skills/jupyter-notebook/scripts/new_notebook.py`) instead of hand-authoring raw notebook JSON.
+Prefer the bundled templates or `new_notebook.py` from the active skill folder instead of hand-authoring raw notebook JSON. Codex user skills normally live under `~/.agents/skills`; resolve the path from the active client on other hosts.
+
+Before executing a notebook from an external source, review its code and side effects. Do not execute a user notebook in place unless overwriting its saved outputs is intended.

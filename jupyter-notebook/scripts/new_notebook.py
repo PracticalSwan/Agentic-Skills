@@ -67,12 +67,12 @@ def update_title(notebook: dict[str, Any], kind: str, title: str) -> None:
     language_info = metadata.setdefault("language_info", {})
     if isinstance(language_info, dict):
         language_info.setdefault("name", "python")
-        language_info.setdefault("version", "3.12")
+        language_info.pop("version", None)
 
 
-def default_output(repo_root: Path, title: str) -> Path:
+def default_output(start_dir: Path, title: str) -> Path:
     filename = f"{slugify(title)}.ipynb"
-    return repo_root / "output" / "jupyter-notebook" / filename
+    return find_repo_root(start_dir) / "output" / "jupyter-notebook" / filename
 
 
 def parse_args() -> argparse.Namespace:
@@ -107,12 +107,11 @@ def main() -> None:
 
     script_path = Path(__file__).resolve()
     skill_dir = script_path.parents[1]
-    repo_root = find_repo_root(skill_dir)
 
     notebook = load_template(skill_dir, args.kind)
     update_title(notebook, args.kind, args.title)
 
-    out_path = args.out or default_output(repo_root, args.title)
+    out_path = args.out or default_output(Path.cwd(), args.title)
     out_path = out_path.resolve()
 
     if out_path.exists() and not args.force:

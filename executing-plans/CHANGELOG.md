@@ -1,5 +1,18 @@
 # Changelog
 
+## [2026-12-13] - Superpowers v7.1.0 Refresh
+
+### Changed
+
+- Refreshed the inline workflow from upstream commit 522986dabe61efd8bee711a6ffe30df679cf6195.
+- Added current task-start and task-done helpers with safe workspace logs and completion recording.
+- Updated host branch/worktree, Bash fallback, output location, test-command, and cleanup guidance.
+
+### Fixed
+
+- Prevented helper outputs from overwriting existing files and preserved prior test logs across retries.
+
+
 ## [2026-12-13] - Catalog Normalization
 
 ### Changed
