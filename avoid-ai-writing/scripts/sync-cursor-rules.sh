@@ -32,7 +32,11 @@ if [[ -z "$node_bin" ]]; then
   printf '%s\n' "sync-cursor-rules: Node.js was not found (looked for node and node.exe)" >&2
   exit 127
 fi
-"$node_bin" "$repo_root/scripts/flatten-skill.js"
+node_repo_root="$repo_root"
+if [[ "$node_bin" == *.exe ]] && command -v wslpath >/dev/null 2>&1; then
+  node_repo_root="$(wslpath -w "$repo_root")"
+fi
+"$node_bin" "$node_repo_root/scripts/flatten-skill.js"
 "$python_bin" - "$repo_root/SKILL.full.md" "$repo_root/cursor-rules/avoid-ai-writing.mdc" <<'PY'
 import io
 from pathlib import Path
