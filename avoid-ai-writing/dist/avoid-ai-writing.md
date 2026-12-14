@@ -1232,7 +1232,7 @@ Before claiming the `avoid-ai-writing` workflow succeeded:
 
 ## Related Skills
 
-- [documentation-authoring](../documentation-authoring/SKILL.md): Use it when the workflow also needs drafting structured technical or product documents.
-- [documentation-patterns](../documentation-patterns/SKILL.md): Use it when the workflow also needs reusable documentation structures and templates.
-- [documentation-quality](../documentation-quality/SKILL.md): Use it when the workflow also needs documentation review standards and quality gates.
-- [documentation-verification](../documentation-verification/SKILL.md): Use it when the workflow also needs final documentation validation before publishing.
+- documentation-authoring: Use it when the workflow also needs drafting structured technical or product documents.
+- documentation-patterns: Use it when the workflow also needs reusable documentation structures and templates.
+- documentation-quality: Use it when the workflow also needs documentation review standards and quality gates.
+- documentation-verification: Use it when the workflow also needs final documentation validation before publishing.

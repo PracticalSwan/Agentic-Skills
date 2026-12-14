@@ -5,7 +5,7 @@ Generated from `scripts/skill-registry.json`. The registry is the canonical per-
 ## Snapshot (2026-12-14)
 
 - `283` indexed skills have an external or catalog-snapshot provenance mapping.
-- `38` indexed maintained skills have no source mapping recorded; absence of a mapping does not imply an external source.
+- `37` indexed maintained skills have no source mapping recorded; absence of a mapping does not imply an external source.
 - `26` copied official Superpowers are classified separately and are not listed as maintained imports.
 - Personal overlays and protected host-managed skill sources are excluded from this report.
 

@@ -129,6 +129,7 @@ tags: [example]
         with tempfile.TemporaryDirectory() as temporary:
             skill_dir = Path(temporary) / "sample"
             skill_dir.mkdir()
+            (skill_dir / "SKILL.md").write_text("---\nname: sample\ndescription: Example.\n---\n", encoding="utf-8")
             modernize.normalize_changelog(skill_dir, set(), "2026-12-13", changed=True)
             changelog = (skill_dir / "CHANGELOG.md").read_text(encoding="utf-8")
             self.assertIn("Catalog Normalization", changelog)
@@ -341,6 +342,93 @@ tags: [example]
             self.assertEqual(result["skills"], ["example-skill"])
             self.assertEqual((skill_dir / "SKILL.md").read_text(encoding="utf-8"), original)
             self.assertFalse((skill_dir / "CHANGELOG.md").exists())
+
+    def test_main_rejects_existing_and_dangling_changelog_symlinks(self) -> None:
+        for existing_target in (False, True):
+            with self.subTest(existing_target=existing_target), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                repo = root / "repo"
+                skill_dir = repo / "example-skill"
+                (repo / "scripts").mkdir(parents=True)
+                skill_dir.mkdir()
+                (repo / "scripts" / "skill-registry.json").write_text("{}", encoding="utf-8")
+                (skill_dir / "SKILL.md").write_text(
+                    '---\nname: example-skill\ndescription: "A useful workflow."\n---\n\n# Example\n\n## Task\n\nDo it.\n',
+                    encoding="utf-8",
+                )
+                external = root / "outside-changelog.md"
+                if existing_target:
+                    external.write_text("Keep these bytes unchanged.\n", encoding="utf-8")
+                changelog = skill_dir / "CHANGELOG.md"
+                try:
+                    changelog.symlink_to(external)
+                except (OSError, NotImplementedError) as error:
+                    self.skipTest(f"File symlinks are unavailable in this environment: {error}")
+
+                prior_argv = sys.argv
+                try:
+                    sys.argv = [
+                        str(SCRIPT_PATH),
+                        "--repo-root",
+                        str(repo),
+                        "--skills",
+                        "example-skill",
+                        "--date",
+                        "2026-12-13",
+                    ]
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        with self.assertRaises(SystemExit) as raised:
+                            modernize.main()
+                finally:
+                    sys.argv = prior_argv
+
+                self.assertEqual(raised.exception.code, 2)
+                if existing_target:
+                    self.assertEqual(external.read_text(encoding="utf-8"), "Keep these bytes unchanged.\n")
+                else:
+                    self.assertFalse(external.exists(), "A dangling link target must not be created")
+
+    def test_main_rejects_changelog_reported_as_reparse_point(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo = root / "repo"
+            skill_dir = repo / "example-skill"
+            (repo / "scripts").mkdir(parents=True)
+            skill_dir.mkdir()
+            (repo / "scripts" / "skill-registry.json").write_text("{}", encoding="utf-8")
+            (skill_dir / "SKILL.md").write_text(
+                '---\nname: example-skill\ndescription: "A useful workflow."\n---\n\n# Example\n\n## Task\n\nDo it.\n',
+                encoding="utf-8",
+            )
+            external = root / "outside-changelog.md"
+            external.write_text("Keep these bytes unchanged.\n", encoding="utf-8")
+            changelog = skill_dir / "CHANGELOG.md"
+            original_is_symlink = modernize.Path.is_symlink
+
+            def report_changelog_link(path: Path) -> bool:
+                return path == changelog or original_is_symlink(path)
+
+            prior_argv = sys.argv
+            try:
+                sys.argv = [
+                    str(SCRIPT_PATH),
+                    "--repo-root",
+                    str(repo),
+                    "--skills",
+                    "example-skill",
+                    "--date",
+                    "2026-12-13",
+                ]
+                with mock.patch.object(modernize.Path, "is_symlink", report_changelog_link):
+                    with contextlib.redirect_stderr(io.StringIO()):
+                        with self.assertRaises(SystemExit) as raised:
+                            modernize.main()
+            finally:
+                sys.argv = prior_argv
+
+            self.assertEqual(raised.exception.code, 2)
+            self.assertFalse(changelog.exists())
+            self.assertEqual(external.read_text(encoding="utf-8"), "Keep these bytes unchanged.\n")
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 PROMOTER_PATH = Path(__file__).with_name("promote-child-skills.py")
@@ -98,6 +99,88 @@ class LicensePreservationTests(unittest.TestCase):
                 PROMOTER.replace_skill(source, destination, preserve_skill=False)
 
             self.assertEqual((destination / "SKILL.md").read_text(encoding="utf-8"), "User-owned content.\n")
+
+    def test_skill_refresh_rejects_source_tree_with_linked_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            destination = root / "destination"
+            imported_destination = root / "new-destination"
+            source.mkdir()
+            destination.mkdir()
+            (source / "SKILL.md").write_text("---\nname: example\n---\nCurrent skill.\n", encoding="utf-8")
+            external = root / "outside.txt"
+            external.write_text("External content.\n", encoding="utf-8")
+            try:
+                (source / "linked.txt").symlink_to(external)
+            except (OSError, NotImplementedError) as error:
+                self.skipTest(f"File symlinks are unavailable in this environment: {error}")
+            (destination / "SKILL.md").write_text("User content.\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "linked path"):
+                PROMOTER.replace_skill(source, destination, preserve_skill=False, force=True)
+            with self.assertRaisesRegex(ValueError, "linked path"):
+                PROMOTER.replace_skill(source, imported_destination, preserve_skill=False)
+
+            self.assertEqual((destination / "SKILL.md").read_text(encoding="utf-8"), "User content.\n")
+            self.assertFalse(imported_destination.exists())
+            self.assertEqual(external.read_text(encoding="utf-8"), "External content.\n")
+
+    def test_skill_refresh_rejects_reported_reparse_point_without_mutation(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            destination = root / "destination"
+            source.mkdir()
+            destination.mkdir()
+            (source / "SKILL.md").write_text("---\nname: example\n---\nCurrent skill.\n", encoding="utf-8")
+            linked_path = source / "linked.txt"
+            linked_path.write_text("External target placeholder.\n", encoding="utf-8")
+            (destination / "SKILL.md").write_text("User content.\n", encoding="utf-8")
+            original_check = PROMOTER._is_reparse_point
+
+            def report_link(path: Path) -> bool:
+                return path == linked_path or original_check(path)
+
+            with mock.patch.object(PROMOTER, "_is_reparse_point", report_link):
+                with self.assertRaisesRegex(ValueError, "linked path"):
+                    PROMOTER.replace_skill(source, destination, preserve_skill=False, force=True)
+
+            self.assertEqual((destination / "SKILL.md").read_text(encoding="utf-8"), "User content.\n")
+            self.assertEqual(linked_path.read_text(encoding="utf-8"), "External target placeholder.\n")
+
+    def test_support_map_rejects_empty_and_skill_root_destinations(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source.txt"
+            destination = root / "skill"
+            source.write_text("Support.\n", encoding="utf-8")
+            destination.mkdir()
+            (destination / "SKILL.md").write_text("---\nname: skill\n---\n", encoding="utf-8")
+            marker = destination / "keep.txt"
+            marker.write_text("Keep.\n", encoding="utf-8")
+
+            for relative_path in ("", "."):
+                with self.subTest(relative_path=relative_path):
+                    with self.assertRaisesRegex(ValueError, "inside a skill folder"):
+                        PROMOTER.replace_support_path(source, destination, relative_path, force=True)
+                    self.assertEqual(marker.read_text(encoding="utf-8"), "Keep.\n")
+                    self.assertEqual((destination / "SKILL.md").read_text(encoding="utf-8"), "---\nname: skill\n---\n")
+
+    def test_support_refresh_rejects_source_nested_in_replaced_destination(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            destination = root / "skill"
+            source = destination / "support" / "source"
+            source.mkdir(parents=True)
+            (destination / "SKILL.md").write_text("---\nname: skill\n---\n", encoding="utf-8")
+            (source / "guide.md").write_text("Keep source.\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "overlap"):
+                PROMOTER.replace_support_path(source, destination, "support", force=True)
+
+            self.assertEqual((source / "guide.md").read_text(encoding="utf-8"), "Keep source.\n")
+            self.assertTrue((destination / "SKILL.md").is_file())
 
 
 class DiscoveryTests(unittest.TestCase):

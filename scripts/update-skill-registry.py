@@ -394,11 +394,18 @@ def tracked_skill_names(repo_root: Path) -> set[str]:
         capture_output=True,
         text=True,
     )
-    return {
-        Path(item).parent.name
-        for item in result.stdout.splitlines()
-        if item and (repo_root / item).is_file()
-    }
+    tracked_names: set[str] = set()
+    for item in result.stdout.splitlines():
+        if not item:
+            continue
+        relative = Path(item)
+        if len(relative.parts) != 2 or relative.name != "SKILL.md":
+            continue
+        folder = relative.parts[0]
+        if folder.startswith(".") or not (repo_root / relative).is_file():
+            continue
+        tracked_names.add(folder)
+    return tracked_names
 
 
 def write_reference_sources(repo_root: Path, data: dict[str, Any]) -> None:

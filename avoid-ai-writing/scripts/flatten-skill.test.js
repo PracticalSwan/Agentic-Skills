@@ -15,6 +15,8 @@ const portableBody = file => normalized(path.join(root, file))
  .replace(/<!-- GENERATED[\s\S]*?-->/, '').trim();
 assert.equal(portableBody('dist/avoid-ai-writing.md'), portableBody('cursor-rules/avoid-ai-writing.mdc'));
 assert.ok(!portableBody('dist/avoid-ai-writing.md').includes('<!-- patterns:'));
+assert.ok(!/\]\(\.\.\/[^)]+\/SKILL\.md\)/.test(portableBody('dist/avoid-ai-writing.md')), 'Copy-out artifacts must not link to absent sibling skills');
+assert.match(portableBody('dist/avoid-ai-writing.md'), /documentation-authoring/, 'Copy-out artifacts retain useful related skill names');
 const fixture = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-split-'));
 try {
  fs.mkdirSync(path.join(fixture, 'references'));

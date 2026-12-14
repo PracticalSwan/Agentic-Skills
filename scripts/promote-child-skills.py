@@ -65,6 +65,21 @@ def assert_no_reparse_tree(path: Path) -> None:
             stack.extend(current.iterdir())
 
 
+def assert_no_reparse_ancestors(path: Path) -> None:
+    current = Path(os.path.abspath(path))
+    while True:
+        if _is_reparse_point(current):
+            raise ValueError(f"Refusing a path with a linked ancestor: {current}")
+        parent = current.parent
+        if parent == current:
+            return
+        current = parent
+
+
+def paths_overlap(left: Path, right: Path) -> bool:
+    return left == right or left in right.parents or right in left.parents
+
+
 def trees_identical(left: Path, right: Path) -> bool:
     """Return whether two ordinary-file trees have the same paths and bytes."""
     assert_no_reparse_tree(left)
@@ -100,19 +115,25 @@ def trees_identical(left: Path, right: Path) -> bool:
 def assert_destination(repo_root: Path, name: str) -> Path:
     if not VALID_NAME_RE.fullmatch(name):
         raise ValueError(f"Invalid destination skill name: {name}")
+    assert_no_reparse_ancestors(repo_root)
     root = repo_root.resolve()
     candidate = root / name
-    if _is_reparse_point(candidate):
-        raise ValueError(f"Refusing a linked destination skill path: {candidate}")
+    assert_no_reparse_ancestors(candidate)
     destination = candidate.resolve(strict=False)
     destination.relative_to(root)
     return destination
 
 
 def replace_skill(source: Path, destination: Path, preserve_skill: bool, force: bool = False) -> str:
+    assert_no_reparse_ancestors(source)
+    assert_no_reparse_ancestors(destination)
     source = source.resolve()
+    assert_no_reparse_tree(source)
     if not (source / "SKILL.md").is_file():
         raise ValueError(f"Source skill is missing SKILL.md: {source}")
+    destination = destination.resolve(strict=False)
+    if paths_overlap(source, destination):
+        raise ValueError(f"Source and destination skill trees overlap: {source} and {destination}")
 
     preserved: dict[str, bytes] = {}
     if destination.exists():
@@ -156,14 +177,31 @@ def replace_skill(source: Path, destination: Path, preserve_skill: bool, force: 
 
 
 def replace_support_path(source: Path, destination_skill: Path, relative_path: str, force: bool = False) -> str:
+    assert_no_reparse_ancestors(source)
+    assert_no_reparse_ancestors(destination_skill)
     source = source.resolve()
     relative = Path(relative_path)
-    if relative.is_absolute() or ".." in relative.parts:
+    if (
+        not relative.parts
+        or relative == Path(".")
+        or relative.is_absolute()
+        or relative.drive
+        or relative.root
+        or ".." in relative.parts
+    ):
         raise ValueError(f"Support destination must stay inside a skill folder: {relative_path}")
-    destination = (destination_skill / relative).resolve()
-    destination.relative_to(destination_skill.resolve())
+    destination_root = destination_skill.resolve()
+    candidate = destination_skill / relative
+    assert_no_reparse_ancestors(candidate)
+    destination = candidate.resolve(strict=False)
+    destination.relative_to(destination_root)
+    if destination == destination_root:
+        raise ValueError(f"Support destination must name a path inside the skill folder: {relative_path}")
     if not source.exists():
         raise ValueError(f"Support source does not exist: {source}")
+    assert_no_reparse_tree(source)
+    if paths_overlap(source, destination):
+        raise ValueError(f"Support source and destination overlap: {source} and {destination}")
 
     if destination.exists():
         if not force:

@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import re
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -27,6 +29,25 @@ def load_registry_sources() -> dict[str, tuple[str, str]]:
 
 
 class UpdateSkillRegistryTests(unittest.TestCase):
+    def test_tracked_skill_names_excludes_archived_and_root_skill_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            paths = (
+                Path("SKILL.md"),
+                Path("active-skill") / "SKILL.md",
+                Path(".system") / "host-skill" / "SKILL.md",
+                Path("archive") / "retired-skills" / "old-skill" / "SKILL.md",
+            )
+            for relative in paths:
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("---\nname: example\ndescription: Example.\n---\n", encoding="utf-8")
+
+            subprocess.run(["git", "init", str(root)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(root), "add", "--all"], check=True, capture_output=True)
+
+            self.assertEqual(updater.tracked_skill_names(root), {"active-skill"})
+
     def test_generator_source_pins_match_registry(self) -> None:
         self.assertEqual(updater.SOURCE_COMMITS, load_registry_sources())
 

@@ -15,6 +15,7 @@
 #   6. the automatic marks-pass paragraph -> the manual convention, stated once
 #   7. bundled detector/diff commands -> tool-neutral checks and manual fallback
 #   8. receipt command -> tool-neutral summary with the same privacy limits
+#   9. related catalog skills -> plain names because copy-out artifacts have no sibling skills
 # Each rewrite is anchored on the exact upstream text and FAILS LOUDLY if the
 # anchor stops matching exactly once — so an upstream edit to one of those
 # spans breaks CI here instead of silently shipping a wrong Cursor rule.
@@ -131,6 +132,17 @@ body = replace_once(
     """**Marks pass (rewrite and edit).** Keep a copy of the original document before rewriting. As part of each editing pass, normalize quotes and apostrophes in the editable prose you changed, against that original, before reviewing or delivering the result. Infer double quotes and single quotes/apostrophes independently from unprotected original prose: majority wins, ties use the first observed style, and no evidence leaves that family unchanged. An explicit house-style quote setting overrides inference. Apply the convention only to editable spans; quoted material, code, tables and attributed text retain the exemptions above. This standalone rule applies the convention by hand, so report that the marks pass was not mechanically verified. Detect mode never runs this pass.""",
     "span 6 (marks-pass paragraph)",
 )
+
+body, related_skill_links = re.subn(
+    r"\[([A-Za-z0-9-]+)\]\(\.\./documentation-[A-Za-z0-9-]+/SKILL\.md\)",
+    r"\1",
+    body,
+)
+if related_skill_links != 4:
+    sys.exit(
+        "sync-cursor-rules: expected four related documentation skill links to "
+        f"rewrite for standalone copies, found {related_skill_links}. Review the skill section."
+    )
 
 cursor_fm = f"""---
 description: Audit and rewrite content to remove AI writing patterns ("AI-isms"). Activate whenever editing prose-heavy files (Markdown, documentation, blog posts, READMEs, release notes, emails). Cursor port of the avoid-ai-writing skill v{version}. See https://github.com/conorbronsdon/avoid-ai-writing.

@@ -390,16 +390,31 @@ def discover_tracked_skill_dirs(repo_root: Path) -> list[Path]:
 
 def _assert_safe_skill_path(repo_root: Path, skill_dir: Path) -> None:
     root = repo_root.resolve()
-    for path in (skill_dir, skill_dir / "SKILL.md"):
+    for path, optional in (
+        (skill_dir, False),
+        (skill_dir / "SKILL.md", False),
+        (skill_dir / "CHANGELOG.md", True),
+    ):
         if path.is_symlink() or bool(getattr(path, "is_junction", lambda: False)()):
             raise RuntimeError(f"Refusing to normalize a linked skill path: {path}")
-        attributes = getattr(path.lstat(), "st_file_attributes", 0)
+        try:
+            stat_result = path.lstat()
+        except FileNotFoundError as error:
+            if optional:
+                continue
+            raise RuntimeError(f"Required skill path is missing: {path}") from error
+        attributes = getattr(stat_result, "st_file_attributes", 0)
         if attributes & 0x400:
             raise RuntimeError(f"Refusing to normalize a reparse-point skill path: {path}")
         try:
             path.resolve(strict=True).relative_to(root)
         except (OSError, ValueError) as error:
             raise RuntimeError(f"Skill path resolves outside the repository: {path}") from error
+        if path == skill_dir:
+            if not path.is_dir():
+                raise RuntimeError(f"Skill path is not a directory: {path}")
+        elif not path.is_file():
+            raise RuntimeError(f"Skill file path is not a regular file: {path}")
 
 
 def normalize_changelog(
@@ -411,6 +426,7 @@ def normalize_changelog(
     if not changed and skill_dir.name not in imported:
         return
     date_stamp = date_stamp or DATE_STAMP
+    _assert_safe_skill_path(skill_dir.parent.resolve(), skill_dir)
     path = skill_dir / "CHANGELOG.md"
     current = path.read_text(encoding="utf-8") if path.exists() else None
     text = render_changelog(skill_dir, imported, date_stamp, current, changed)
@@ -576,10 +592,17 @@ def main() -> int:
             raise RuntimeError(f"Changelog changed during normalization preflight: {changelog_path}")
 
     for skill_path, original, normalized, current_changelog, normalized_changelog in plans:
+        _assert_safe_skill_path(repo_root, skill_path.parent)
+        if skill_path.read_text(encoding="utf-8") != original:
+            raise RuntimeError(f"Skill changed during normalization preflight: {skill_path}")
+        changelog_path = skill_path.parent / "CHANGELOG.md"
+        current = changelog_path.read_text(encoding="utf-8") if changelog_path.exists() else None
+        if current != current_changelog:
+            raise RuntimeError(f"Changelog changed during normalization preflight: {changelog_path}")
         if normalized != original:
             skill_path.write_text(normalized, encoding="utf-8")
-        changelog_path = skill_path.parent / "CHANGELOG.md"
         if normalized_changelog is not None and normalized_changelog != current_changelog:
+            _assert_safe_skill_path(repo_root, skill_path.parent)
             changelog_path.write_text(normalized_changelog, encoding="utf-8")
 
     print(
