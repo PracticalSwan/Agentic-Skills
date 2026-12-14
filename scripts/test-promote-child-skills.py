@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -181,6 +182,67 @@ class LicensePreservationTests(unittest.TestCase):
 
             self.assertEqual((source / "guide.md").read_text(encoding="utf-8"), "Keep source.\n")
             self.assertTrue((destination / "SKILL.md").is_file())
+
+
+class InPlaceRefreshTests(unittest.TestCase):
+    def test_normalize_refuses_paths_outside_the_catalog(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            repo = root / "catalog"
+            external = root / "outside"
+            repo.mkdir()
+            external.mkdir()
+            skill = external / "SKILL.md"
+            original = b"${SUPERPOWERS_SKILLS_ROOT}\n"
+            skill.write_bytes(original)
+            for name in ("../outside", str(external)):
+                with self.subTest(name=name):
+                    with self.assertRaisesRegex(ValueError, "Invalid destination skill name"):
+                        PROMOTER.normalize_flattened_references(repo, {name})
+                    self.assertEqual(skill.read_bytes(), original)
+
+    def test_normalize_rejects_link_before_any_rewrites(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary)
+            skill = repo / "example"
+            skill.mkdir()
+            original = b"${SUPERPOWERS_SKILLS_ROOT}\n"
+            core = skill / "SKILL.md"
+            link = skill / "support.md"
+            core.write_bytes(original)
+            link.write_bytes(original)
+            check_reparse = PROMOTER._is_reparse_point
+            with mock.patch.object(
+                PROMOTER, "_is_reparse_point", side_effect=lambda path: path == link or check_reparse(path)
+            ):
+                with self.assertRaisesRegex(ValueError, "linked path"):
+                    PROMOTER.normalize_flattened_references(repo, {"example"})
+            self.assertEqual(core.read_bytes(), original)
+            self.assertEqual(link.read_bytes(), original)
+
+    def test_in_place_paths_reject_a_hard_link_and_preserve_its_alias(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            skill = root / "example"
+            skill.mkdir()
+            source = root / "upstream.md"
+            external = root / "outside.md"
+            destination = skill / "SKILL.md"
+            original = b"---\nname: example\n---\n${SUPERPOWERS_SKILLS_ROOT}\n## Keep\nKeep.\n"
+            external.write_bytes(original)
+            source.write_bytes(b"---\nname: upstream\n---\nNew body.\n")
+            try:
+                os.link(external, destination)
+            except OSError as error:
+                self.skipTest(f"Hard links are unavailable: {error}")
+            try:
+                with self.assertRaisesRegex(ValueError, "multiple hard links"):
+                    PROMOTER.refresh_core(source, destination, "## Keep")
+                with self.assertRaisesRegex(ValueError, "multiple hard links"):
+                    PROMOTER.normalize_flattened_references(root, {"example"})
+                self.assertEqual(external.read_bytes(), original)
+            finally:
+                destination.unlink()
 
 
 class DiscoveryTests(unittest.TestCase):

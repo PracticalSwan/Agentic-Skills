@@ -137,6 +137,19 @@ function Assert-ApprovedDownstreamRoot {
     throw "Refusing to sync to '$TargetRoot' because it is not one of the exact approved downstream targets: $([string]::Join(', ', $script:allowedDownstreamRoots))."
 }
 
+function Assert-SelectedMirrorRoot {
+    param([string]$Path, [string]$ProfileRelativePath, [string]$Label)
+
+    $expected = Get-NormalizedPath (Join-Path $profileRoot $ProfileRelativePath)
+    if (-not [string]::Equals($Path, $expected, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "$Label sync requires its own global mirror '$expected'; got '$Path'."
+    }
+    Assert-ApprovedDownstreamRoot -TargetRoot $Path
+    if (-not (Test-Path -LiteralPath $Path -PathType Container)) {
+        throw "$Label mirror '$Path' does not exist as a directory."
+    }
+}
+
 function Assert-NoReparsePointAncestors {
     param(
         [Parameter(Mandatory = $true)]
@@ -327,6 +340,15 @@ function Sync-SkillFolders {
                 continue
             }
 
+            # A hard-linked target can share its contents with an unrelated file.
+            Assert-NoReparsePointAncestors -Path $targetFilePath
+            if (Test-Path -LiteralPath $targetFilePath) {
+                $targetBeforeCopy = Get-Item -LiteralPath $targetFilePath -Force
+                if ($targetBeforeCopy.PSIsContainer -or $targetBeforeCopy.LinkType -eq 'HardLink') {
+                    throw "Refusing to overwrite a directory or hard-linked mirror file: '$targetFilePath'."
+                }
+            }
+
             if ($PSCmdlet.ShouldProcess($targetFilePath, "Sync $Label source file")) {
                 [System.IO.File]::Copy($sourceFile.FullName, $targetFilePath, $true)
                 $targetHash = Get-Sha256Hex -Path $targetFilePath
@@ -456,10 +478,19 @@ if (-not (Test-Path -LiteralPath $workspaceRoot)) {
     throw "Source root '$workspaceRoot' does not exist."
 }
 
-# The shared superpowers folder is a subfolder of the approved .agents\skills
-# root, so it inherits that approval rather than being its own downstream target.
-if (-not (Test-Path -LiteralPath $sharedSuperpowersRoot)) {
-    throw "Shared superpowers root '$sharedSuperpowersRoot' does not exist."
+# Verify all enabled destinations before copying to any of them.
+if (-not $SkipCodex) {
+    Assert-SelectedMirrorRoot -Path $codexRootPath -ProfileRelativePath '.codex\skills' -Label 'Codex'
+}
+if (-not $SkipShared) {
+    Assert-SelectedMirrorRoot -Path $sharedRootPath -ProfileRelativePath '.agents\skills' -Label 'Shared'
+    Assert-ApprovedDownstreamRoot -TargetRoot $sharedSuperpowersRoot
+    if (-not (Test-Path -LiteralPath $sharedSuperpowersRoot -PathType Container)) {
+        throw "Shared superpowers root '$sharedSuperpowersRoot' does not exist as a directory."
+    }
+}
+if (-not $SkipClaude) {
+    Assert-SelectedMirrorRoot -Path $claudeRootPath -ProfileRelativePath '.claude\skills' -Label 'Claude'
 }
 
 $registryPath = Join-Path $workspaceRoot "scripts\skill-registry.json"

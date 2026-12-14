@@ -415,6 +415,8 @@ def _assert_safe_skill_path(repo_root: Path, skill_dir: Path) -> None:
                 raise RuntimeError(f"Skill path is not a directory: {path}")
         elif not path.is_file():
             raise RuntimeError(f"Skill file path is not a regular file: {path}")
+        elif stat_result.st_nlink != 1:
+            raise RuntimeError(f"Refusing to normalize a file with multiple hard links: {path}")
 
 
 def normalize_changelog(

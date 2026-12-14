@@ -17,6 +17,12 @@
 - Rewrote SQL review guidance to require dialect and plan evidence before making
   correctness or performance claims.
 
+### Fixed
+
+- Kept flattened reference rewrites inside valid catalog skill directories.
+  Core refresh, modernization, and mirror sync refuse unsafe linked files
+  before writing.
+
 ## 2026-12-13 Catalog maintenance
 
 ### Added

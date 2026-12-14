@@ -80,6 +80,14 @@ def paths_overlap(left: Path, right: Path) -> bool:
     return left == right or left in right.parents or right in left.parents
 
 
+def assert_ordinary_file(path: Path, *, writable: bool = False) -> None:
+    assert_no_reparse_ancestors(path)
+    if not path.is_file():
+        raise ValueError(f"Expected an ordinary file: {path}")
+    if writable and path.stat().st_nlink != 1:
+        raise ValueError(f"Refusing to modify a file with multiple hard links: {path}")
+
+
 def trees_identical(left: Path, right: Path) -> bool:
     """Return whether two ordinary-file trees have the same paths and bytes."""
     assert_no_reparse_tree(left)
@@ -232,6 +240,8 @@ def replace_support_path(source: Path, destination_skill: Path, relative_path: s
 
 
 def refresh_core(source_skill: Path, destination_skill: Path, tail_heading: str) -> None:
+    assert_ordinary_file(source_skill)
+    assert_ordinary_file(destination_skill, writable=True)
     source_text = source_skill.read_text(encoding="utf-8")
     destination_text = destination_skill.read_text(encoding="utf-8")
     source_match = FRONTMATTER_RE.match(source_text)
@@ -247,6 +257,9 @@ def refresh_core(source_skill: Path, destination_skill: Path, tail_heading: str)
     source_body = source_text[source_match.end() :].rstrip()
     tail = destination_body[tail_index:].lstrip()
     merged = destination_text[: destination_match.end()] + source_body + "\n\n" + tail
+    assert_ordinary_file(destination_skill, writable=True)
+    if destination_skill.read_text(encoding="utf-8") != destination_text:
+        raise ValueError(f"Destination changed during core refresh: {destination_skill}")
     destination_skill.write_text(merged.rstrip() + "\n", encoding="utf-8")
 
 
@@ -273,6 +286,8 @@ def discover_skills(root: Path) -> list[tuple[Path, str]]:
 
 
 def normalize_flattened_references(repo_root: Path, skill_names: set[str]) -> list[str]:
+    skill_dirs = [assert_destination(repo_root, name) for name in sorted(skill_names)]
+    repo_root = repo_root.resolve()
     updated: list[str] = []
     text_suffixes = {".md", ".txt", ".sh"}
 
@@ -289,13 +304,15 @@ def normalize_flattened_references(repo_root: Path, skill_names: set[str]) -> li
 
         return pattern.sub(replacement, text)
 
-    for name in sorted(skill_names):
-        skill_dir = repo_root / name
+    pending: list[tuple[Path, str, str]] = []
+    for skill_dir in skill_dirs:
         if not skill_dir.is_dir():
             continue
+        assert_no_reparse_tree(skill_dir)
         for path in sorted(p for p in skill_dir.rglob("*") if p.is_file()):
             if path.suffix.lower() not in text_suffixes:
                 continue
+            assert_ordinary_file(path)
             try:
                 original = path.read_text(encoding="utf-8")
             except UnicodeDecodeError:
@@ -305,8 +322,15 @@ def normalize_flattened_references(repo_root: Path, skill_names: set[str]) -> li
             text = rewrite(path, text, ROOT_SKILL_PATH_RE)
             text = text.replace("${SUPERPOWERS_SKILLS_ROOT}", "<catalog-root>")
             if text != original:
-                path.write_text(text, encoding="utf-8")
-                updated.append(str(path.relative_to(repo_root)))
+                assert_ordinary_file(path, writable=True)
+                pending.append((path, original, text))
+
+    for path, original, text in pending:
+        assert_ordinary_file(path, writable=True)
+        if path.read_text(encoding="utf-8") != original:
+            raise ValueError(f"File changed during reference normalization: {path}")
+        path.write_text(text, encoding="utf-8")
+        updated.append(str(path.relative_to(repo_root)))
     return updated
 
 
@@ -367,20 +391,31 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    repo_root = Path(args.repo_root).resolve()
+    repo_root = Path(os.path.abspath(args.repo_root))
+    assert_no_reparse_ancestors(repo_root)
     registry = json.loads((repo_root / "scripts" / "skill-registry.json").read_text(encoding="utf-8"))
     system_managed_names = set(registry.get("codex_system_managed_skills", []))
     preserve_skill = set(args.preserve_skill)
     requested: list[tuple[Path, str]] = [
-        (Path(source).resolve(), destination) for source, destination in args.map
+        (Path(os.path.abspath(source)), destination) for source, destination in args.map
     ]
-    blocked_explicit = sorted(destination for _, destination in requested if destination in system_managed_names)
+    explicit_destinations = (
+        {destination for _, destination in requested}
+        | {destination for _, destination, _ in args.core_refresh}
+        | {destination for _, destination, _ in args.support_map}
+        | set(args.normalize_flattened)
+    )
+    blocked_explicit = sorted(system_managed_names & explicit_destinations)
     if blocked_explicit:
         raise ValueError("Refusing to replace host-managed skills: " + ", ".join(blocked_explicit))
+    for destination in sorted(explicit_destinations):
+        assert_destination(repo_root, destination)
     for discover_root in args.discover:
+        discovery_path = Path(os.path.abspath(discover_root))
+        assert_no_reparse_ancestors(discovery_path)
         requested.extend(
             (source, name)
-            for source, name in discover_skills(Path(discover_root).resolve())
+            for source, name in discover_skills(discovery_path)
             if name not in system_managed_names
         )
 
@@ -406,7 +441,7 @@ def main() -> int:
 
     for source_skill, destination_name, tail_heading in args.core_refresh:
         destination = assert_destination(repo_root, destination_name) / "SKILL.md"
-        refresh_core(Path(source_skill).resolve(), destination, tail_heading)
+        refresh_core(Path(os.path.abspath(source_skill)), destination, tail_heading)
         summary.append(
             {
                 "name": destination_name,

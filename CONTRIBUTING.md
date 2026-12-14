@@ -44,9 +44,14 @@ py -3 scripts/test_import_platform_skills.py
 py -3 scripts/test_import_stitch_skills.py
 py -3 scripts/test_build_skill_catalog.py
 py -3 scripts/test_update_skill_registry.py
+py -3 scripts/test_sync_skills.py
 py -3 scripts/build-skill-catalog.py --check
 git diff --check
 ```
+
+The Windows sync tests use a fixture profile. Set `SKILL_SYNC_TEST_SCRATCH`
+to an empty, receipt-owned scratch directory when the native safety layer
+is installed.
 
 After an approved catalog change, sync only the user-global `.agents/skills`,
 configured `.codex/skills`, and `.claude/skills` mirrors:
@@ -58,8 +63,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\sync-skills.ps1
 Review `-WhatIf` targets first. The sync script reads Git-indexed skills,
 overwrites managed files, preserves other downstream extras, and reports
 retirement candidates without deleting anything. Verify mirror inventories and
-per-file hashes after sync. Use the host's approved maintenance workflow for
-retirement; never sync to project-specific roots.
+per-file hashes after sync. Each enabled client must use its own global mirror.
+Sync refuses to overwrite a hard-linked mirror file. Resolve that file's
+ownership and aliases before retrying.
+
+Use the host's approved maintenance workflow for exact retirement candidates.
+If authorization reports preview drift, inspect a fresh inventory before
+requesting another grant. A missing target needs no retirement. Keep sync and
+retirement scoped to the approved global roots.
 Run additional importer or affected-skill tests when those paths change.
 
 Keep Blender references and licenses with their skills. Preserve the custom

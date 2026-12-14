@@ -4,6 +4,7 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -342,6 +343,31 @@ tags: [example]
             self.assertEqual(result["skills"], ["example-skill"])
             self.assertEqual((skill_dir / "SKILL.md").read_text(encoding="utf-8"), original)
             self.assertFalse((skill_dir / "CHANGELOG.md").exists())
+
+    def test_writable_skill_files_reject_hard_links(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            repository = Path(temporary)
+            skill = repository / "example"
+            skill.mkdir()
+            (skill / "SKILL.md").write_bytes(b"Skill content.\n")
+            for filename in ("SKILL.md", "CHANGELOG.md"):
+                with self.subTest(filename=filename):
+                    alias = repository / "keep.md"
+                    alias.write_bytes(b"User data.\n")
+                    path = skill / filename
+                    if path.exists():
+                        path.unlink()
+                    try:
+                        os.link(alias, path)
+                    except OSError as error:
+                        self.skipTest(f"Hard links are unavailable: {error}")
+                    try:
+                        with self.assertRaisesRegex(RuntimeError, "multiple hard links"):
+                            modernize._assert_safe_skill_path(repository, skill)
+                        self.assertEqual(alias.read_bytes(), b"User data.\n")
+                    finally:
+                        path.unlink()
+                    path.write_bytes(b"Skill content.\n")
 
     def test_main_rejects_existing_and_dangling_changelog_symlinks(self) -> None:
         for existing_target in (False, True):
